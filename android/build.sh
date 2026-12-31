@@ -6,6 +6,8 @@ set -e
 here=$(cd "$(dirname "$0")" && pwd); root=$(dirname "$here"); out=$(realpath -m "${1:-$here/build/Barrowmark.apk}"); b=$here/build
 jar=${ANDROID_JAR:-/usr/lib/android-sdk/platforms/android-23/android.jar}
 : "${KEYSTORE:?set KEYSTORE}" "${KEYPASS:?set KEYPASS}"
+ver=$(sed -n "s/^const VERSION = '\([^']*\)'.*/\1/p" "$root/js/data.js")
+grep -q "versionName=\"$ver\"" "$here/AndroidManifest.xml" || { echo "error: VERSION in js/data.js is $ver but AndroidManifest.xml differs (raise versionCode too)"; exit 1; }
 rm -rf "$b"; mkdir -p "$b/classes" "$b/assets" "$(dirname "$out")"
 cp -r "$root/index.html" "$root/js" "$b/assets/"
 javac -nowarn --release 8 -cp "$jar" -d "$b/classes" "$here"/src/com/barrowmark/game/*.java
