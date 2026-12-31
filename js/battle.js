@@ -40,7 +40,7 @@ function mkFoe(id, lv, boss) {
   const m = boss ? { n: boss.boss, art: boss.art, pal: boss.pal, m: [1, 1, 1, 1, 1], wk: boss.wk || (boss.u ? 'holy' : 'fire'), rs: '', sk: boss.sk, u: boss.u } : MON[id], q = m.m, L = lv;
   const e = { foe: 1, id, n: m.n, lv: L, art: m.art, pal: m.pal, wk: m.wk, rs: m.rs, sk: m.sk, u: m.u, atk: (9 + 3.7 * L) * q[1], mag: (9 + 3.7 * L) * q[3], def: (5 + 1.4 * L) * q[2], mdf: (5 + 1.2 * L) * (q[3] + .4) / 1.4, agi: (9 + .2 * L) * q[4], mhp: Math.round((20 + 5.5 * L + .06 * L * L) * q[0]), xp: Math.round((5 + 2.2 * L + .12 * L * L) * q[0]), gold: Math.round((5 + 2.6 * L) * q[0]), crit: .04, im: [], st: {}, ct: 0, boss: boss || null, stolen: 0 };
   if (boss) { e.mhp = Math.round(e.mhp * (boss.hpx || (boss.final ? 15 : boss.main ? 10.5 : L < 3 ? 6 : 8.5))); e.atk *= 1.35; e.mag *= 1.35; e.agi *= 1.45; e.xp *= 7; e.gold *= 8; e.im = ['sleep']; }
-  e.hp = e.mhp; e.scale = boss ? (boss.final ? 2.3 : 1.85) : clamp(.82 + q[0] * .18, .8, 1.15); return e;
+  e.hp = e.mhp; e.scale = monScale(m.art, boss); return e;
 }
 const alive = l => l.filter(u => u.hp > 0);
 function mkHero(c, i) { const s = stats(c); return { c, n: c.n, ...s, hp: c.hp, mp: c.mp, st: {}, ct: 0, x: 223 - i * 11, y: 141 - i * 21, i, pose: 'left0' }; }
