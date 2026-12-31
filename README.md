@@ -35,4 +35,4 @@ Companion stories, the play clock and the completion count are in `js/bonds.js`.
 
 `android/build.sh` bundles the game into an offline app for Android phones and handhelds; its header lists what to install and how to run it. The signing key is kept out of this repository.
 
-In towns weapons are put away (`sling` in `js/people.js`): across the back or at the belt. Staffs stay in hand.
+In towns, and on the world map until a creature is within `DRAW_AT` tiles (`sheathed` in `js/game.js`), weapons are put away (`sling` in `js/people.js`): across the back or at the belt. Staffs stay in hand.
