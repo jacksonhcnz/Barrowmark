@@ -29,6 +29,8 @@ Job trials (masters, unique job gear that scales with party level) are in the sa
 
 A new game asks for a name (`nameEntry`) and starts with one person. Bram, Sorrel and Odo wait in Hearthwick, Saltmere and Highgarde and can be recruited (`MATES`), all in `js/factions.js`. Look people up with `kid(c)`, not by their name, since the player chooses it. Foes are gentler for small parties (`FEWHP`, `FEWATK` in `js/battle.js`).
 
+Companion stories, the play clock and the completion count are in `js/bonds.js`. Each of the three companions has three chapters in `BOND`; `need` lists what unlocks one (minutes together, nights rested, foes beaten, towns visited, books read). `G.play` counts everything except the title screen. `progress` lists what goes into the completion percentage and how much each part weighs.
+
 ## Android app
 
 `android/build.sh` bundles the game into an offline app for Android phones and handhelds; its header lists what to install and how to run it. The signing key is kept out of this repository.

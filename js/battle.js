@@ -139,9 +139,9 @@ async function victory(o) {
   for (const e of B.e) if (rnd() < (scav ? .24 : .14)) { const id = rnd.pick(stealTable(e.lv)); drops.push(id); give(id); } G.gold += gold; G.kills += B.e.length; const names = B.e.map(e => e.id);
   B.msg = 'Victory!'; const lines = [`${xp} experience   ${gold} gold   ${jp} job points`]; if (drops.length) lines.push('Found ' + drops.map(d => IT[d].n).join(', ') + '.');
   await wait(500); await say(lines.join('\n')); let lvd = false; for (const c of G.party) { const p = B.p.find(p => p.c === c); if (c.hp <= 0) continue; const o_ = c.lv, u = gainXp(c, xp), j = gainJp(c, Math.round(jp * (p.P.includes('trav') ? 1.5 : 1))); const t = []; if (u) t.push(`${c.n} reached level ${o_ + u}!`); if (j.lv) t.push(`${c.n}: ${c.job} level ${j.lv}! Learned ${j.new.map(skName).join(', ')}.`); if (t.length) { sfx('level'); await say(t.join('\n')); } p.hp = c.hp; p.mhp = stats(c).mhp; }
-  B.msg = ''; for (const n of names) if (n) onKill(n);
+  B.msg = ''; for (const n of names) if (n) onKill(n); bondKills(names);
 }
-const onKill = id => { for (const q of G.quests) if (q.mon === id && q.s === 'on' && ++q.have >= q.need) { q.s = 'ready'; toast(qRep(q) ? `Report to ${qRep(q)}` : 'Bounty complete: return to ' + townOf(q.town).n, C.gold); sfx('quest'); } };
+const onKill = id => { for (const q of G.quests) if (q.mon === id && q.s === 'on' && ++q.have >= q.need) { q.s = 'ready'; toast(qRep(q) ? qSee(q) : 'Bounty complete: return to ' + townOf(q.town).n, C.gold); sfx('quest'); } };
 
 // ---------- Battle drawing ----------
 const STI = { poison: ['P', '#c98cff'], sleep: ['Z', '#8fd0ff'], slow: ['S', '#b0b0b0'], haste: ['H', '#ff9a5e'], shield: ['D', '#ffd75e'], regen: ['R', '#8df08a'], guard: ['G', '#fff'] };

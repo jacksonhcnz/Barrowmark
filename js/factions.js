@@ -68,7 +68,7 @@ async function facTalk(f) {
   await tell(D.sworn);
 }
 async function facPay(q) { G.gold += q.gold; give(q.item); G.done++; sfx('quest'); await say(`${q.n}: complete!\nReceived ${q.gold} gold and ${IT[q.item].n}.  Everyone gains ${q.xp} experience.`); const ups = []; for (const c of G.party) if (gainXp(c, q.xp)) ups.push(`${c.n} is now level ${c.lv}.`); if (ups.length) { sfx('level'); await say(ups.join(' ')); } }
-function facCleared(d) { for (const q of G.quests) if (qRep(q) && q.dun === d.id && q.s === 'on') { q.s = 'ready'; G.track = q.id; toast(`Report to ${qRep(q)}`, C.gold); sfx('quest'); } }
+function facCleared(d) { for (const q of G.quests) if (qRep(q) && q.dun === d.id && q.s === 'on') { q.s = 'ready'; G.track = q.id; toast(qSee(q), C.gold); sfx('quest'); } }
 // whoever you did not side with is waiting at the throne; returns false if the party may not go in
 async function throneDoor() {
   const S = fst(); if (S.duel || !Object.keys(S.met).length) return true; const f = S.oath === 'crown' ? 'lan' : 'crown', N_ = FACT[f].rep;
@@ -114,8 +114,8 @@ async function factionMenu() {
 }
 async function journal() {
   for (let sel = 0; ;) {
-    const nS = unread(storyLog()), nF = Object.keys(FACT).reduce((a, f) => a + unread(facLog(f)), 0), nQ = G.quests.filter(q => q.s !== 'done').length, m = new Menu({ x: 92, y: 40, w: 132, lh: 15, sel, title: 'Journal', items: [{ t: 'Quests', r: nQ ? nQ + ' active' : '' }, { t: 'Story so far', r: nS ? nS + ' new' : '', rc: C.grn }, { t: 'Factions', r: nF ? nF + ' new' : '', rc: C.grn }, { t: 'Job trials', r: Object.values(jtr()).filter(n => n === 4).length + ' of 10' }, { t: 'Library', r: Object.keys(shelf()).length + ' read' }] });
-    const i = await m.pick(); m.close(); if (i < 0) return; sel = i; await [questMenu, () => readLog('Story so far', storyLog), factionMenu, trialMenu, library][i]();
+    const nS = unread(storyLog()), nF = Object.keys(FACT).reduce((a, f) => a + unread(facLog(f)), 0), nQ = G.quests.filter(q => q.s !== 'done').length, m = new Menu({ x: 92, y: 40, w: 132, lh: 15, sel, title: 'Journal', items: [{ t: 'Quests', r: nQ ? nQ + ' active' : '' }, { t: 'Story so far', r: nS ? nS + ' new' : '', rc: C.grn }, { t: 'Factions', r: nF ? nF + ' new' : '', rc: C.grn }, { t: 'Job trials', r: Object.values(jtr()).filter(n => n === 4).length + ' of 10' }, { t: 'Companions', r: bondWho() ? 'Talk' : '', rc: C.grn }, { t: 'Library', r: Object.keys(shelf()).length + ' read' }, { t: 'Progress', r: percent() + '%' }] });
+    const i = await m.pick(); m.close(); if (i < 0) return; sel = i; await [questMenu, () => readLog('Story so far', storyLog), factionMenu, trialMenu, bondMenu, library, progressMenu][i]();
   }
 }
 
