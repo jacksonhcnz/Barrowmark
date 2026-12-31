@@ -43,7 +43,7 @@ function mkFoe(id, lv, boss) {
   e.hp = e.mhp; e.scale = boss ? (boss.final ? 2.3 : 1.85) : clamp(.82 + q[0] * .18, .8, 1.15); return e;
 }
 const alive = l => l.filter(u => u.hp > 0);
-function mkHero(c, i) { const s = stats(c); return { c, n: c.n, ...s, hp: c.hp, mp: c.mp, st: {}, ct: 0, x: 190 + i * 11, y: 78 + i * 21, i, pose: 'left0' }; }
+function mkHero(c, i) { const s = stats(c); return { c, n: c.n, ...s, hp: c.hp, mp: c.mp, st: {}, ct: 0, x: 223 - i * 11, y: 141 - i * 21, i, pose: 'left0' }; }
 // a smaller party meets gentler foes, so travelling alone is hard but fair
 const FEWHP = [.27, .56, .78, 1], FEWATK = [.62, .84, .93, 1];
 async function battle(o) {
@@ -76,7 +76,7 @@ async function turn(o) {
   B.cur = u; await tween(120, t => u.dx = -10 * t); let done = false, r = null; while (!done) { r = await playerCmd(u, o); if (r === 'flee') { u.dx = 0; B.cur = null; return 'flee'; } done = !!r; } B.cur = null; tween(120, t => u.dx = -10 * (1 - t));
 }
 async function pickTarget(u, sk) {
-  if (sk.t === 'me') return [u]; if (sk.t === 'er') return ['r']; const L = () => sk.t === 'dead' ? B.p.filter(p => p.hp <= 0) : sk.t[0] === 'p' ? B.p.filter(p => p.hp > 0) : alive(B.e); const l = L(); if (!l.length) { sfx('no'); return null; }
+  if (sk.t === 'me') return [u]; if (sk.t === 'er') return ['r']; const L = () => sk.t === 'dead' ? B.p.filter(p => p.hp <= 0) : sk.t[0] === 'p' ? B.p.filter(p => p.hp > 0) : alive(B.e); const l = L(); if (l.length && !l[0].foe) l.sort((a, b) => a.y - b.y); if (!l.length) { sfx('no'); return null; }
   const all = sk.t[1] === 'a'; return new Promise(res => { let i = sk.t[0] === 'p' ? Math.max(0, l.indexOf(u)) : clamp(B.last | 0, 0, l.length - 1); const set = () => B.tgt = all ? l : [l[i]]; set(); const end = v => { popUI(q); B.tgt = null; res(v); }; const q = { draw() { }, key(a) { if (a === 'ok') { sfx('ok'); if (!all && sk.t[0] === 'e') B.last = i; end(all ? l : [l[i]]); } else if (a === 'cancel') { sfx('back'); end(null); } else if (!all && ['up', 'down', 'left', 'right'].includes(a)) { i = (i + (a === 'up' || a === 'left' ? -1 : 1) + l.length) % l.length; sfx('cur'); set(); } }, tap(x, y) { x -= OX; let b = -1, bd = 40; l.forEach((t, k) => { const d = Math.hypot(t.x - x, t.y - (t.foe ? 20 * t.scale : 12) - y); if (d < bd) { bd = d; b = k; } }); if (b < 0) return q.key('cancel'); if (all || b === i) q.key('ok'); else { i = b; set(); sfx('cur'); } } }; UI.push(q); });
 }
 async function playerCmd(u, o) {
@@ -159,7 +159,7 @@ function drawBattle(dt) {
     if (e.dis) { for (let y = 0; y < h; y += 1) if (hash(y, 1) > e.dis) g.drawImage(c, 0, y, c.width, 1, x + Math.sin(y + e.dis * 12) * e.dis * 10, e.y - h + y, c.width, 1); } else { g.drawImage(c, x, e.y - h + bob); if (e.white || e.hit > .5) { g.globalCompositeOperation = 'lighter'; g.drawImage(c, x, e.y - h + bob); g.globalCompositeOperation = 'source-over'; } }
     if (!e.dis) { let k = 0; for (const s in e.st) if (STI[s]) outlined(STI[s][0], e.x - 8 + k++ * 7, e.y - h - 6, STI[s][1], 0); } g.restore();
   }
-  for (const p of B.p) {
+  for (const p of [...B.p].sort((a, b) => a.y - b.y)) { // the leader stands nearest the screen
     g.save(); g.translate(camOff(p.y), 0); const x = Math.round(p.x + (p.dx || 0) + (p.hit ? Math.sin(p.hit * 25) * 2 : 0)), y = Math.round(p.y - (p.air || 0)); g.fillStyle = 'rgba(12,8,30,.35)'; g.beginPath(); g.ellipse(p.x + (p.dx || 0), p.y, 8, 2.5, 0, 0, 7); g.fill();
     if (p.hp <= 0) { const c = hero(p.c, 'left0'); g.save(); g.translate(x, p.y - 4); g.rotate(Math.PI / 2); g.drawImage(c, -16, -30); g.restore(); g.restore(); continue; }
     const low = p.hp < p.mhp * .25 || p.st.sleep || p.st.poison, ps = p.vic ? (Math.floor(now / 260) % 2 ? 'cast0' : 'left0') : p.pose !== 'left0' ? p.pose : p.st.guard || low ? 'kneel0' : 'left0', c = hero(p.c, ps); if (ps === 'swing0' || (p.sw != null)) weapon(p, x - 16 + c.hand[0], y - 48 + c.hand[1]); g.drawImage(c, x - 16, y - 48); if (p.hit > .5) { g.globalCompositeOperation = 'lighter'; g.drawImage(c, x - 16, y - 48); g.globalCompositeOperation = 'source-over'; }
