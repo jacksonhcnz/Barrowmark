@@ -36,7 +36,7 @@ function genWorld() {
   }
   const SN = ['The Shepherd', 'The Lantern', 'The Twins', 'The Drowned Oar', 'The Sleeping Hare', 'The Broken Wheel', 'The Weaver', 'The Long Winter', 'The Coal']; let sn = 0;
   for (let n = 0; n < 9000 && sn < SN.length; n++) { const x = 6 + rg.i(N - 12), y = 6 + rg.i(N - 12), i = wi(x, y); if (reach[i] < 0 || w.t[i] >= 8 || !far(x, y, 14) || reach[i + N] < 0 || w.o[i + N]) continue; w.o[i] = 0; w.poi.push({ k: 'stone', id: 'stone' + sn, n: SN[sn] + ' Stone', x, y, r: RK[w.r[i]], art: 'stone' }); sn++; }
-  for (const p of w.poi) w.at[wi(p.x, p.y)] = p; START.x = TOWNS[0].wx; START.y = TOWNS[0].wy + 1;
+  for (const p of w.poi) w.at[wi(p.x, p.y)] = p; placeTreasure(reach); START.x = TOWNS[0].wx; START.y = TOWNS[0].wy + 1;
 }
 const zoneLv = (x, y) => { const r = RK[w.r[wi(clamp(x, 0, N - 1), clamp(y, 0, N - 1))]]; if (r === 'vale') { const h = TOWNS[0]; return 1 + Math.min(6, Math.floor(Math.hypot(x - h.wx, y - h.wy) / 9)); } const t = TOWNS.find(t => t.r === r); return REG[r].lv + Math.min(3, Math.floor(Math.hypot(x - t.wx, y - t.wy) / 14)); };
 
@@ -89,7 +89,7 @@ function buildTown(t) {
   for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) { const e = x < 2 || x > m.w - 3 || y < 2, b = y > m.h - 2 && (x < 13 || x > 16); if ((e || b) && !path[y * m.w + x]) { solid({ vale: 'oak', mire: 'dead', dune: 'palm', frost: 'pine', ash: 'dead' }[reg] + rg.i(3), x, y); } else if (!m.g[y * m.w + x] && !path[y * m.w + x] && rg() > .93) { if (reg === 'vale' || reg === 'dune') m.props.push(['flower', x + .5, y + .8]), put.push([y, () => drawP('flower', x * S + 8, y * S + 14, k)]); } }
   put.sort((a, b) => a[0] - b[0]).forEach(p => p[1]()); const ls = [...LINES[reg]]; for (const [x, y] of [[10, 10], [19, 12], [12, 17], [24, 18], [8, 18]]) m.objs.push({ k: 'npc', x, y, px: x * S, py: y * S, solid: 1, sp: rg.i(6), dir: 'down', line: ls.splice(rg.i(ls.length), 1)[0] || LINES[reg][0], tm: rg() * 2000, hx: x, hy: y, rumor: x === 19 });
   const spots = [[17, 15], [12, 14], [18, 17], [11, 12], [20, 9], [10, 16]], place = o => { const i = spots.findIndex(([x, y]) => !m.g[y * m.w + x] && !m.objs.some(q => q.x === x && q.y === y)), [x, y] = spots.splice(i, 1)[0]; m.objs.push({ k: 'npc', x, y, px: x * S, py: y * S, solid: 1, dir: 'down', tm: Infinity, hx: x, hy: y, ...o }); };
-  for (const f in FACT) if (FACT[f].town === t.id) place({ fac: f, sp: FACT[f].sp }); for (const id in MATES) if (MATES[id].town === t.id && G && !roster().some(c => kid(c) === id)) place({ mate: id, sp: 0 }); for (const j in TRIAL) if (TRIAL[j].town === t.id) place({ job: j, sp: 0 });
+  for (const f in FACT) if (FACT[f].town === t.id) place({ fac: f, sp: FACT[f].sp }); for (const id in MATES) if (MATES[id].town === t.id && G && !roster().some(c => kid(c) === id)) place({ mate: id, sp: 0 }); for (const j in TRIAL) if (TRIAL[j].town === t.id) place({ job: j, sp: 0 }); townBooks(m, t);
   return m;
 }
 
@@ -116,7 +116,7 @@ function buildDun(d, floor) {
   // a chest or lever must never wall off the path
   for (const o of m.objs) if (o.solid && (o.k === 'chest' || o.k === 'lever')) { m.g[o.y * W_ + o.x] = 1; const z = bfs(...st); if ((last ? z[13 * W_ + cx] : z[17 * W_ + cx]) < 0 || m.objs.some(p => p !== o && !['boss', 'gate'].includes(p.k) && [[1, 0], [-1, 0], [0, 1], [0, -1], [0, 0]].every(([i, j]) => z[(p.y + j) * W_ + p.x + i] < 0))) { o.gone = o.k === 'chest'; if (o.k === 'lever') { o.solid = 0; } } m.g[o.y * W_ + o.x] = 0; } m.objs = m.objs.filter(o => !o.gone);
   { const bl = m.objs.filter(o => o.solid && o.k !== 'gate'); for (const o of bl) m.g[o.y * W_ + o.x] = 1; const z = bfs(...st); for (const o of bl) m.g[o.y * W_ + o.x] = 0; m.objs = m.objs.filter(o => o.k !== 'chest' || [1, -1, W_, -W_].some(q => z[o.y * W_ + o.x + q] >= 0)); }
-  bakeDun(m); return m;
+  dunBooks(m, d, floor); bakeDun(m); return m;
 }
 function bakeDun(m) {
   const S = TS, c = m.c = mkCanvas(m.w * S, m.h * S), k = c.getContext('2d'), im = k.createImageData(c.width, c.height), Rg = REG[m.d.r], cave_ = m.d.k === 'c', F = cave_ ? Rg.cr : Rg.rr, lit = [];

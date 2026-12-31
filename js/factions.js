@@ -59,7 +59,7 @@ async function facTalk(f) {
   if (q) { q.s = 'done'; S.n[f]++; await tell(T.done); await facPay(q); if (G.track === q.id) autoTrack(); save(); if (S.n[f] < 3) return; }
   if (S.n[f] < 3) {
     const U = D.quests[S.n[f]], d = dun(U.dun); await tell(U.offer); if (await ask(`${U.n}. ${d.n}, level ${d.lv}.`, ['I will do it', 'Not now'], D.rep) !== 0) return save();
-    const done = G.clear[d.id]; G.marks[d.id] = 1; addQuest({ id: `f_${f}_${S.n[f]}`, k: 'fac', fac: f, n: U.n, dun: d.id, town: D.town, gold: 120 + d.lv * 50, xp: Math.round(need(d.lv) * .8), item: d.lv < 12 ? 'hipotion' : 'elixir', txt: U.offer[U.offer.length - 1], s: done ? 'ready' : 'on' }); if (done) await say('You have already been there. You tell it all from the beginning.'); return save();
+    const done = G.clear[d.id]; G.marks[d.id] = 1; addQuest({ id: `f_${f}_${S.n[f]}`, k: 'fac', fac: f, n: U.n, dun: d.id, town: D.town, gold: earn(120 + d.lv * 50), xp: Math.round(need(d.lv) * .8), item: d.lv < 12 ? 'hipotion' : 'elixir', txt: U.offer[U.offer.length - 1], s: done ? 'ready' : 'on' }); if (done) await say('You have already been there. You tell it all from the beginning.'); return save();
   }
   if (!S.oath) {
     await tell(D.oath); if (await ask('Swear to one and the other two will close their doors to you.', ['Swear the oath', 'I need time']) !== 0) return save();
@@ -114,8 +114,8 @@ async function factionMenu() {
 }
 async function journal() {
   for (let sel = 0; ;) {
-    const nS = unread(storyLog()), nF = Object.keys(FACT).reduce((a, f) => a + unread(facLog(f)), 0), nQ = G.quests.filter(q => q.s !== 'done').length, m = new Menu({ x: 92, y: 40, w: 132, lh: 15, sel, title: 'Journal', items: [{ t: 'Quests', r: nQ ? nQ + ' active' : '' }, { t: 'Story so far', r: nS ? nS + ' new' : '', rc: C.grn }, { t: 'Factions', r: nF ? nF + ' new' : '', rc: C.grn }, { t: 'Job trials', r: Object.values(jtr()).filter(n => n === 4).length + ' of 10' }] });
-    const i = await m.pick(); m.close(); if (i < 0) return; sel = i; await [questMenu, () => readLog('Story so far', storyLog), factionMenu, trialMenu][i]();
+    const nS = unread(storyLog()), nF = Object.keys(FACT).reduce((a, f) => a + unread(facLog(f)), 0), nQ = G.quests.filter(q => q.s !== 'done').length, m = new Menu({ x: 92, y: 40, w: 132, lh: 15, sel, title: 'Journal', items: [{ t: 'Quests', r: nQ ? nQ + ' active' : '' }, { t: 'Story so far', r: nS ? nS + ' new' : '', rc: C.grn }, { t: 'Factions', r: nF ? nF + ' new' : '', rc: C.grn }, { t: 'Job trials', r: Object.values(jtr()).filter(n => n === 4).length + ' of 10' }, { t: 'Library', r: Object.keys(shelf()).length + ' read' }] });
+    const i = await m.pick(); m.close(); if (i < 0) return; sel = i; await [questMenu, () => readLog('Story so far', storyLog), factionMenu, trialMenu, library][i]();
   }
 }
 
@@ -159,11 +159,14 @@ const TRIAL = {
 for (const j in TRIAL) { const T = TRIAL[j]; T.job = j; T.sk = T.sk.map(s => ({ skyx: 'boltx', flamex: 'firex' }[s] || s)); HAIR[T.n] = T.hair; SKIN[T.n] = T.skin; T.look = { n: T.n, job: j, w: T.w, a: T.a, c: null }; }
 const TCOL = '#8df0ff';
 const jtr = () => { const S = fst(); return S.jtr || (S.jtr = {}); };
+// a master is found once spoken to (older saves: once their trial has begun); until then the journal leaves their page blank
+const jobMet = j => !!((fst().jm || {})[j] || jtr()[j] || jobQ(j));
 const jobQ = j => G.quests.find(q => q.k === 'job' && q.job === j && q.s !== 'done');
 const trialOpen = j => G.main > 0 && G.jobs.includes(j), trialHero = j => G.party.find(c => c.job === j && jobLv(c) >= 2);
 function trialMark(j) { if (!trialOpen(j) || (jtr()[j] || 0) > 3) return ''; const q = jobQ(j); return q ? (q.s === 'ready' ? '!' : '') : trialHero(j) ? '!' : ''; }
 // progress: 0 not begun, 1 hunt finished, 2 lair finished (armour), 3 is unused by the save, 4 duel won (weapon)
 async function trialTalk(j) {
+  const S_ = fst(); if (!jobMet(j)) { (S_.jm || (S_.jm = {}))[j] = 1; toast(`Journal: ${TRIAL[j].n}`, C.gold); save(); }
   const T = TRIAL[j], J_ = jtr(), tell = s => say(s, T.n); if (!trialOpen(j)) return tell(`I teach the ${j}'s trade, but not to people who have never held the stone for it. Come back when you have.`);
   const st = J_[j] || 0; if (st === 4) return tell({ Knight: 'Still standing? Good.', Brawler: 'Elbows in. There you go.', Thief: 'I have counted my spoons. Well done.' }[j] || 'I have nothing left to teach you. It is a nice feeling.');
   const q = jobQ(j); if (q && q.s !== 'ready') return tell(q.mon ? `${q.have} of ${q.need} so far. ${REG[q.reg].n}. I can wait.` : `${dun(q.dun).n}. Take your time, and take a light.`);
@@ -171,7 +174,7 @@ async function trialTalk(j) {
   const s = J_[j] || 0; if (!trialHero(j)) return tell(`Bring me a ${j} who has reached job level 2, and we can ${s ? 'go on' : 'begin'}.`);
   if (s < 2) {
     if (s === 0 || !q) await tell(T.say[s]); const d = dun(T.dun), h = T.hunt; if (await ask(s ? `${d.n}, level ${d.lv}.` : `Defeat ${h[2]} ${many(MON[h[0]].n)} in ${REG[h[1]].n}.`, ['I will do it', 'Not now'], T.n) !== 0) return save();
-    const z = s ? d.lv : Math.max(REG[h[1]].lv, 3), done = s && G.clear[d.id], b = { id: `j_${j}_${s}`, k: 'job', job: j, rep: T.n, town: T.town, gold: 60 + z * 40, xp: Math.round(need(z) * .6), item: z < 12 ? 'ether' : 'hipotion', txt: T.say[s].split('. ').slice(-2).join('. '), s: done ? 'ready' : 'on' };
+    const z = s ? d.lv : Math.max(REG[h[1]].lv, 3), done = s && G.clear[d.id], b = { id: `j_${j}_${s}`, k: 'job', job: j, rep: T.n, town: T.town, gold: earn(60 + z * 40), xp: Math.round(need(z) * .6), item: z < 12 ? 'ether' : 'hipotion', txt: T.say[s].split('. ').slice(-2).join('. '), s: done ? 'ready' : 'on' };
     if (s) { G.marks[d.id] = 1; Object.assign(b, { n: `${j} trial: the lair`, dun: d.id }); } else Object.assign(b, { n: `${j} trial: the hunt`, mon: h[0], reg: h[1], need: h[2], have: 0 }); addQuest(b); if (done) await say('You have already been there. You hand over what you found.'); return save();
   }
   const av = Math.round(G.party.reduce((a, c) => a + c.lv, 0) / G.party.length), lv = clamp(av, dun(T.dun).lv + 1, 45); if (await ask(`A duel with ${T.n}, level ${lv}. Your whole party may fight.`, ['Begin', 'Not yet'], T.n) !== 0) return;
@@ -180,10 +183,10 @@ async function trialTalk(j) {
   music('town'); await fadeIn(300); J_[j] = 4; await tell(T.say[3]); give(T.w); sfx('chest'); await say(`Received ${IT[T.w].n}. ${IT[T.w].d}\nOnly a ${j} can use it, and it grows stronger as you do.`); offer(T.w); save();
 }
 function offer(id) { const c = G.party.find(c => canEq(c, id)); if (c) { equip(c, IT[id].k, id); sfx('buff'); toast(`${c.n} equips ${IT[id].n}`, C.gold); } }
-function trialLog(j) { const T = TRIAL[j], s = jtr()[j] || 0, q = jobQ(j), d = dun(T.dun); return s === 4 ? `Complete. You earned ${IT[T.a].n} and ${IT[T.w].n}, which only a ${j} can use.` : `${T.n} teaches in ${townOf(T.town).n}. ` + (q ? qGoal(q) : s === 0 ? `Bring a ${j} of job level 2 to begin. First a hunt, then a lair, then a duel.` : s === 1 ? `The hunt is done. Next is ${d.n}, level ${d.lv}.` : `You earned ${IT[T.a].n}. Only the duel is left.`); }
+function trialLog(j) { const T = TRIAL[j], s = jtr()[j] || 0, q = jobQ(j), d = dun(T.dun); return s === 4 ? `Complete. You earned ${IT[T.a].n} and ${IT[T.w].n}, which only a ${j} can use.` : `${T.n} teaches in ${townOf(T.town).n}. ` + (q ? qGoal(q) : !G.jobs.includes(j) ? `The ${j} job is still held in a stone somewhere. Clear the main barrows to find it.` : s === 0 ? `Bring a ${j} of job level 2 to begin. First a hunt, then a lair, then a duel.` : s === 1 ? `The hunt is done. Next is ${d.n}, level ${d.lv}.` : `You earned ${IT[T.a].n}. Only the duel is left.`); }
 async function trialMenu() {
-  const K = Object.keys(TRIAL); let j = K[0]; const p = panel(() => { win(4, 4, 248, 216); g.fillStyle = '#ffffff30'; g.fillRect(12, 144, 232, 1); const T = TRIAL[j], ok = G.jobs.includes(j); if (!ok) { text('Not yet known', 14, 151, C.dim); wrap(`The ${j} job is still held in a stone somewhere. Clear the main barrows to find it.`, 200).forEach((s, i) => text(s, 14, 164 + i * 11)); return; } text(T.n, 14, 151, C.gold); g.drawImage(hero(T.look, LOOKS[(now / 700 | 0) % 8] + '0'), 214, 141); wrap(trialLog(j), 196).slice(0, 5).forEach((s, i) => text(s, 14, 164 + i * 11)); });
-  const m = new Menu({ x: 4, y: 4, w: 246, noBox: 1, rows: 10, title: 'Job trials', items: K.map(k => { const s = jtr()[k] || 0, ok = G.jobs.includes(k); return { t: ok ? k : '? ? ?', c: ok ? C.w : C.dim, r: !ok ? '' : s === 4 ? 'Mastered' : s || jobQ(k) ? `${s + 1} of 3` : 'Not begun', rc: s === 4 ? C.grn : C.dim }; }), onSel: i => j = K[i] }); while (await m.pick() >= 0) m.key('down'); m.close(); p.close();
+  const K = Object.keys(TRIAL); let j = K[0]; const p = panel(() => { win(4, 4, 248, 216); g.fillStyle = '#ffffff30'; g.fillRect(12, 144, 232, 1); const T = TRIAL[j], n = K.filter(jobMet).length; text(`${n} of ${K.length} masters found`, 240, 10, C.dim, 2); if (!jobMet(j)) return; text(T.n, 14, 151, C.gold); g.drawImage(hero(T.look, LOOKS[(now / 700 | 0) % 8] + '0'), 214, 141); wrap(trialLog(j), 196).slice(0, 5).forEach((s, i) => text(s, 14, 164 + i * 11)); });
+  const m = new Menu({ x: 4, y: 4, w: 246, noBox: 1, rows: 10, title: 'Job trials', items: K.map(k => { const s = jtr()[k] || 0, ok = jobMet(k); return { t: ok ? k : '', r: !ok ? '' : s === 4 ? 'Mastered' : s || jobQ(k) ? `${s + 1} of 3` : 'Not begun', rc: s === 4 ? C.grn : C.dim }; }), onSel: i => j = K[i] }); while (await m.pick() >= 0) m.key('down'); m.close(); p.close();
 }
 const npcMark = o => o.mate ? (now % 1800 < 1300 ? '!' : '') : o.fac ? facMark(o) : o.job ? trialMark(o.job) : '', npcCol = o => o.mate ? '#9dff9a' : o.fac ? FACT[o.fac].col : TCOL;
 const npcSprite = o => o.mate ? hero(MATES[o.mate].look || (MATES[o.mate].look = mkMate(o.mate)), o.dir + npcGait(o), 0, 1) : o.job ? hero(TRIAL[o.job].look, o.dir + npcGait(o), 0, 1) : folkSprite(o.sp, o.dir + npcGait(o));

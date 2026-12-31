@@ -12,7 +12,7 @@ A 16-bit style open world RPG built from an eight-page paper design. Open `index
 | Audio | `js/audio.js` (chip music and effects) |
 | Job system, combat | `js/data.js` (jobs, skills, monsters), `js/battle.js` |
 
-To tune the game, start with the tables in `js/data.js`.
+To tune the game, start with the tables in `js/data.js`. `PRICES` and `EARN` there scale what things cost and how much gold is earned.
 
 Walking is free in every direction: controller stick, touch pad, or hold the mouse on the ground to walk towards it. Keyboard and d-pad give eight directions. Walls and entrances still use the 16-pixel tile grid.
 
@@ -23,6 +23,8 @@ Any inn has a Change party screen (`partyMenu` in `js/menus.js`). `G.party` is w
 Equipment is drawn on the characters (`heroSprite` and `carry` in `js/people.js`): weapon shape by type, metal by tier (`TIERC`), own colours for named weapons (`UNIQC`), and a detail for every charm.
 
 Factions, oaths, the throne-door duel, endings and the journal are in `js/factions.js` (`FACT` holds all their text). Journal entries are derived from progress, not stored, so old saves get a full journal.
+Books, treasure maps and the journal's library are in `js/books.js`: add an entry to `BOOKS` to put a new one in a town or on a dungeon floor, and to `TREASURE` for somewhere to dig.
+
 Job trials (masters, unique job gear that scales with party level) are in the same file under `TRIAL` and `relic`.
 
 A new game asks for a name (`nameEntry`) and starts with one person. Bram, Sorrel and Odo wait in Hearthwick, Saltmere and Highgarde and can be recruited (`MATES`), all in `js/factions.js`. Look people up with `kid(c)`, not by their name, since the player chooses it. Foes are gentler for small parties (`FEWHP`, `FEWATK` in `js/battle.js`).

@@ -122,7 +122,7 @@ function heroSprite(id, hair, skin, look, pose, gear, long) {
   if (heavy) { f.rows(top + 2, [[tx + 1, tx + 2], [tx + 1, tx + 1]], am, { k: 1, soft: 1 }); if (!S) for (let y = top + 2; y < hip - 2; y++) f.dot(16 - (v === 'D' ? 1 : 0), y, am, 1); }
   else if (light) for (let i = 1; i < q.tor - 1; i++) { const a = back ? tr - 1 - i * (tw_ - 2) / q.tor : tx + 1 + i * (tw_ - 2) / q.tor; f.dot(a, top + i, am, 4).dot(a + 1, top + i, am, 2); }
   else if (robeA) f.rows(top, [[tx, tr], [tx, tr]], am, { soft: 1 }); else if (v !== 'B') f.dot(S ? tx : 15, top, L.t, 3).dot(S ? tx + 1 : 16, top, L.t, 2);
-  const neck = { heart: [255, 80, 110], star: [255, 236, 130], antivenom: [120, 240, 150], watchlan: [255, 196, 70], circlet: [200, 150, 255], veilember: [255, 120, 60] }[gear.c];
+  const neck = { heart: [255, 80, 110], star: [255, 236, 130], antivenom: [120, 240, 150], watchlan: [255, 196, 70], circlet: [200, 150, 255], veilember: [255, 120, 60], foxcharm: [240, 140, 60], drover: [230, 190, 90], halla: [120, 220, 255] }[gear.c];
   if (cape && back) f.rows(top, capeRows(tx - 1, tr + 1, 4), cape);
   if (v === 'F' || v === 'B') { L_arm(0); R_arm(0); }
   if (v === 'D') { arm('r', [[ar - 1, sh], [ar - 1 + sgn * .5, low - (sgn ? 1 : 0)]]); pad(ar - 2, aw + 2); } if (v === 'U') { arm('l', [[al + 1, sh], [al + 1 - sgn, low - (sgn ? 1 : 0)]]); pad(al, aw + 2); }
