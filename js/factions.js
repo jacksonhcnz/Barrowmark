@@ -186,7 +186,7 @@ async function trialMenu() {
   const m = new Menu({ x: 4, y: 4, w: 246, noBox: 1, rows: 10, title: 'Job trials', items: K.map(k => { const s = jtr()[k] || 0, ok = G.jobs.includes(k); return { t: ok ? k : '? ? ?', c: ok ? C.w : C.dim, r: !ok ? '' : s === 4 ? 'Mastered' : s || jobQ(k) ? `${s + 1} of 3` : 'Not begun', rc: s === 4 ? C.grn : C.dim }; }), onSel: i => j = K[i] }); while (await m.pick() >= 0) m.key('down'); m.close(); p.close();
 }
 const npcMark = o => o.mate ? (now % 1800 < 1300 ? '!' : '') : o.fac ? facMark(o) : o.job ? trialMark(o.job) : '', npcCol = o => o.mate ? '#9dff9a' : o.fac ? FACT[o.fac].col : TCOL;
-const npcSprite = o => o.mate ? hero(MATES[o.mate].look || (MATES[o.mate].look = mkMate(o.mate)), o.dir + npcGait(o)) : o.job ? hero(TRIAL[o.job].look, o.dir + npcGait(o)) : folkSprite(o.sp, o.dir + npcGait(o));
+const npcSprite = o => o.mate ? hero(MATES[o.mate].look || (MATES[o.mate].look = mkMate(o.mate)), o.dir + npcGait(o), 0, 1) : o.job ? hero(TRIAL[o.job].look, o.dir + npcGait(o), 0, 1) : folkSprite(o.sp, o.dir + npcGait(o));
 const personArt = k => TRIAL[k] ? hero(TRIAL[k].look, 'right0') : folkSprite(+k, 'right0');
 
 // ---------- Choosing a name, and the three people who can be asked to come along ----------

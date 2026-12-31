@@ -30,3 +30,5 @@ A new game asks for a name (`nameEntry`) and starts with one person. Bram, Sorre
 ## Android app
 
 `android/build.sh` bundles the game into an offline app for Android phones and handhelds; its header lists what to install and how to run it. The signing key is kept out of this repository.
+
+In towns weapons are put away (`sling` in `js/people.js`): across the back or at the belt. Staffs stay in hand.

@@ -134,8 +134,8 @@ function touch(l) { for (const f of l) if (f.k === 'foe' && !(f.stun > 0) && Mat
 
 // ---- drawing ----
 let lightC = mkCanvas(400, H);
-function drawPal(q, x, y) { g.fillStyle = 'rgba(16,12,40,.35)'; g.beginPath(); g.ellipse(x + 8, y + 14, 7, 2.6, 0, 0, 7); g.fill(); g.drawImage(hero(q.c, q.look + q.pose), Math.round(x - 8), Math.round(y - 33)); }
-function drawHero(x, y, o) { P.sx = x + 8; P.sy = y + 4; const p = P.mv ? gait(P.step) : '0'; g.fillStyle = 'rgba(16,12,40,.35)'; g.beginPath(); g.ellipse(x + 8, y + 14, 7, 2.6, 0, 0, 7); g.fill(); g.drawImage(hero(G.party[0], P.look + p), Math.round(x - 8), Math.round(y - 33)); }
+function drawPal(q, x, y) { g.fillStyle = 'rgba(16,12,40,.35)'; g.beginPath(); g.ellipse(x + 8, y + 14, 7, 2.6, 0, 0, 7); g.fill(); g.drawImage(hero(q.c, q.look + q.pose, 0, F.mode === 'town'), Math.round(x - 8), Math.round(y - 33)); }
+function drawHero(x, y, o) { P.sx = x + 8; P.sy = y + 4; const p = P.mv ? gait(P.step) : '0'; g.fillStyle = 'rgba(16,12,40,.35)'; g.beginPath(); g.ellipse(x + 8, y + 14, 7, 2.6, 0, 0, 7); g.fill(); g.drawImage(hero(G.party[0], P.look + p, 0, F.mode === 'town'), Math.round(x - 8), Math.round(y - 33)); }
 function drawMob(f, x, y) { const m = MON[f.mon], c = monSprite(m.art, m.pal, .46), b = Math.abs(Math.sin(now / 180 + f.x * 3)) * 2; g.fillStyle = 'rgba(16,12,40,.35)'; g.beginPath(); g.ellipse(x + 8, y + 14, 8, 2.6, 0, 0, 7); g.fill(); g.globalAlpha = f.stun > 0 ? .5 : 1; if (f.dir === 'left') { g.save(); g.translate(Math.round(x + 8), 0); g.scale(-1, 1); g.drawImage(c, -(c.width >> 1), Math.round(y + 15 - c.height - b)); g.restore(); } else g.drawImage(c, Math.round(x + 8 - c.width / 2), Math.round(y + 15 - c.height - b)); g.globalAlpha = 1; if (f.fast && now % 400 < 280) outlined('!', x + 8, y - 11, '#ff7a7a'); }
 function drawWorld() {
   const cx = Math.round(clamp(P.px + 8 - W / 2, 0, N * TS - W)), cy = Math.round(clamp(P.py + 4 - H / 2, 0, N * TS - H)), S = CK * TS; for (let y = Math.floor(cy / S); y <= (cy + H) / S; y++) for (let x = Math.floor(cx / S); x <= (cx + W) / S; x++) if (x >= 0 && y >= 0 && x < N / CK && y < N / CK) g.drawImage(chunk(x, y), x * S - cx, y * S - cy);

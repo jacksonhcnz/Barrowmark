@@ -74,9 +74,21 @@ function carry(k, id, side, hx, hy, m, sk) {
   else if (w.ty === 'harp') ['.mmm..', 'm.i.mm', 'm.i.im', 'm.i.im', 'm.i.m.', '.mim..', '..m...'].forEach((r, j) => [...r].forEach((c, i) => c !== '.' && put(hx - 4 + i, hy - 5 + j, c === 'm' ? M[i < 3 ? 4 : 3] : [240, 236, 220])));
   const seen = new Set(pts.map(p => p[0] + ',' + p[1])); k.fillStyle = css(OUTL); for (const [x, y] of pts) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!seen.has((x + a) + ',' + (y + b))) k.fillRect(x + a, y + b, 1, 1); for (const [x, y, c] of pts) { k.fillStyle = css(c); k.fillRect(x, y, 1, 1); }
 }
+// weapons put away: long ones across the back, short ones at the belt. Returns the pixels, and whether the body hides them.
+function sling(id, v, top, hip) {
+  const w = IT[id], M = gearCol(id), pts = [], put = (x, y, c) => pts.push([Math.round(x), Math.round(y), c]), back = v === 'B' || v === 'U', S = v === 'S', small = w.ty === 'dagger' || w.ty === 'rod';
+  if (small) { const s = v === 'B' || v === 'U' ? -1 : 1, x = S ? 15 : 16 + s * 4.5, y = hip - 2; for (let i = 0; i < 8; i++) put(x + (S ? i * .45 : s * i * .35), y + i, w.ty === 'rod' ? i ? WOOD[3] : M[4] : i < 2 ? M[4] : i === 2 ? GOLD[3] : i === 7 ? M[3] : WOOD[i & 1 ? 2 : 1]); if (w.ty === 'rod') { put(x + 1, y, M[3]); put(x, y - 1, M[4]); put(x + 1, y - 1, M[2]); } return { pts, under: 0 }; }
+  if (w.ty === 'harp') { const x = S ? 17 : v === 'F' ? 20 : v === 'D' ? 19 : 13, y = top - (back ? -1 : 2); ['.mmm..', 'm.i.mm', 'm.i.im', 'm.i.im', 'm.i.m.', '.mim..', '..m...'].forEach((r, j) => [...r].forEach((c, i) => c !== '.' && put(x + i, y + j, c === 'm' ? M[i < 3 ? 4 : 3] : [240, 236, 220]))); return { pts, under: !back }; }
+  // a line from over the right shoulder to beside the left hip
+  const [x0, y0, x1, y1] = S ? [18, top - 4, 22, hip + 6] : back ? [22, top - 4, 9, hip + 4] : [v === 'D' ? 10 : 9, top - 4, 22, hip + 4], n = Math.ceil(y1 - y0), at = (t, c, o = 0) => put(lerp(x0, x1, t) + o, lerp(y0, y1, t), c);
+  if (w.ty === 'sword') for (let i = 0; i <= n; i++) { const t = i / n; at(t, i < 3 ? M[4] : i === 3 ? GOLD[3] : i > n - 2 ? M[3] : WOOD[2]); if (i === 3) { at(t, GOLD[3], -1); at(t, GOLD[3], 1); at(t, GOLD[2], 2); } else if (i > 3) at(t, i > n - 2 ? M[2] : WOOD[1], 1); }
+  else if (w.ty === 'bow') for (let i = -1; i <= n + 1; i++) { const t = i / n, b = 4 * (1 - (t * 2 - 1) ** 2); at(t, [214, 206, 190]); at(t, Math.abs(t - .5) < .1 ? WOOD[1] : M[t < .5 ? 4 : 3], (back ? 1 : S ? 1 : -1) * Math.max(0, b)); }
+  else if (w.ty === 'spear') { for (let i = -4; i <= n + 4; i++) at(i / n, WOOD[i & 1 ? 3 : 2]); for (const [a, i, c] of [[0, -9, 4], [0, -8, 4], [-1, -7, 4], [0, -7, 3], [1, -7, 2], [-1, -6, 4], [0, -6, 3], [1, -6, 2], [0, -5, 2]]) at(i / n, M[c], a); }
+  return { pts, under: !back };
+}
 // pose: one of the eight directions + 0,1,2 (standing, two strides)  |  kneel0, cast0, swing0
 function heroSprite(id, hair, skin, look, pose, gear, long) {
-  gear = gear || {}; const key = `${id}|${pose}|${gear.w}|${gear.a}|${gear.c}`; if (spriteCache[key]) return spriteCache[key];
+  gear = gear || {}; const key = `${id}|${pose}|${gear.w}|${gear.a}|${gear.c}|${gear.away ? 1 : 0}`; if (spriteCache[key]) return spriteCache[key];
   const q = BODY, base = typeof look === 'string' ? JOBLOOK[look] : look, L = { ...base }, sk = skin || R(26, .6, .72), hr = hair, act = /^(kneel|cast|swing)/.test(pose) ? pose.slice(0, -1) : '', dir = act ? (act === 'cast' ? 'down' : 'left') : pose.slice(0, -1), f_ = act ? 0 : +pose.slice(-1);
   const v = { down: 'F', up: 'B', left: 'S', right: 'S', dl: 'D', dr: 'D', ul: 'U', ur: 'U' }[dir], flip = dir === 'right' || dir === 'dr' || dir === 'ur', S = v === 'S', back = v === 'B' || v === 'U', diag = v === 'D' || v === 'U', f = new Fig();
   // ---- equipment changes the materials ----
@@ -98,7 +110,7 @@ function heroSprite(id, hair, skin, look, pose, gear, long) {
   // ---- arms: shoulder, elbow, hand ----
   const hands = {}, arm = (n, P, k = 0) => { const [x, y] = P[P.length - 1]; f.limb(P, aw, sleeve, { k }); if (heavy || robeA || fist) f.limb([P[P.length - 1], [lerp(x, P[P.length - 2][0], .35), lerp(y, P[P.length - 2][1], .35)]], aw, fist || am, { k: k - (robeA ? 1 : 0), soft: 1 }); f.rows(y, [[x, x + aw - 1], [x, x + aw - 1]], hand_, { k, soft: 1 }); hands[n] = [x + (aw > 2 ? 1 : 0), y + 1]; if (n === 'r' && (gear.c === 'copper' || gear.c === 'leech')) { const z = flat(gear.c === 'leech' ? [226, 50, 90] : [240, 150, 70]); f.dot(x, y, z).dot(x + 1, y, z); } };
   const pad = (x, w) => { if (heavy) f.rows(top, [[x + .6, x + w - 1.6], [x, x + w - 1], [x, x + w - 1]], am, { k: 1 }); else if (light) f.rows(top, [[x, x + w - 1], [x, x + w - 1]], am); else if (robeA) f.rows(top, [[x, x + w - 1], [x, x + w - 1]], am); };
-  const sh = top + 1, al = tx - aw, ar = tr + 1, low = top + len, holds = W_ && W_.ty !== 'fist';
+  const sh = top + 1, al = tx - aw, ar = tr + 1, low = top + len, away = W_ && gear.away && !['fist', 'staff'].includes(W_.ty) && !act, holds = W_ && W_.ty !== 'fist' && !away;
   const L_arm = k => { if (act === 'cast') arm('l', [[al, sh], [al - 2, sh - 1], [al - 3, sh - 8]], k); else arm('l', holds && v === 'F' ? [[al, sh], [al - 1, sh + len * .55], [al - 2, low - 3]] : [[al, sh], [al - (sgn > 0 ? 0 : .5), low - (sgn < 0 ? 2 : 0)]], k); pad(al - (heavy ? 1 : 0), aw + 2); }, R_arm = k => { if (act === 'cast') arm('r', [[ar, sh], [ar + 2, sh - 1], [ar + 3, sh - 8]], k); else arm('r', holds && back ? [[ar, sh], [ar + 1, sh + len * .55], [ar + 2, low - 3]] : [[ar, sh], [ar, low - (sgn > 0 ? 2 : 0)]], k); pad(ar - 1, aw + (heavy ? 2 : 1)); };
   if (S && act !== 'swing') { const s = Math.min(3, q.st - 1); arm('far', holds ? [[15, sh + 1], [12, sh + len * .5], [9, low - 4]] : [[15, sh + 1], [15 + (sgn ? -sgn * -s : 0) - 1, low - 1]], -1); } if (S && act === 'swing') arm('far', [[16, sh + 1], [19, low - 2]], -1);
   if (v === 'D') { const o = al; arm('l', holds ? [[o + 1, sh], [o, sh + len * .5], [o - 2, low - 4]] : [[o + 1, sh], [o + 1 - sgn, low - 1]], -1); } if (v === 'U') arm('r', holds ? [[ar - 1, sh], [ar + 1, sh + len * .5], [ar + 2, low - 3]] : [[ar - 1, sh], [ar - 1 + sgn, low - 1]], -1);
@@ -117,12 +129,15 @@ function heroSprite(id, hair, skin, look, pose, gear, long) {
   head(f, C, v, hx, hy + (act === 'kneel' ? 1 : 0));
   if (neck && !back) { const x = S ? tx : 15 - (v === 'D' ? 1 : 0), y = top + 2, z = flat(neck); f.dot(x, y, z).dot(x + 1, y, z).dot(x, y + 1, z).dot(x + 1, y + 1, z); }
   if (S) { const x = 16 - Math.floor(aw / 2), s = Math.min(3, q.st - 1); if (act === 'swing') arm('r', [[x, sh], [x - 4, sh], [x - 8, sh - 3]]); else arm('r', [[x, sh], [x + (sgn ? sgn * s * .4 : 0), sh + len * .5], [x + sgn * s, low - (sgn ? 1 : 0)]]); pad(x - 1, aw + 2); if (cape) f.rows(top, [[tx + 1, tr + 2], [tx + 2, tr + 2]], cape); }
+  if (away && !/dagger|rod/.test(W_.ty) && !back && !S) for (let i = 0; i < q.tor - 1; i++) f.dot(tx + (i + .5) * (tw_ - 1) / (q.tor - 1), top + i, WOOD, 1); // the strap
   if (gear.c === 'frostc') for (let x = tx - 1; x <= tr + 1; x++) if (x % 3) f.dot(x, top + (x & 1), cape, 4);
   const c = f.done(), k = c.getContext('2d'); if (holds && act !== 'swing' && act !== 'cast') { const rt = back, h = S ? hands.far : rt ? hands.r : hands.l; carry(k, gear.w, S || diag, h[0] + (rt ? 1 : 0), h[1], rt ? -1 : 1, hand_); }
+  if (away) { const { pts, under } = sling(gear.w, v, top, hip), seen = new Set(pts.map(p => p[0] + ',' + p[1])), ink = () => { for (const [x, y] of pts) for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!seen.has((x + a) + ',' + (y + b))) { k.fillStyle = css(OUTL); k.fillRect(x + a, y + b, 1, 1); } }, paint_ = () => { for (const [x, y, c] of pts) { k.fillStyle = css(c); k.fillRect(x, y, 1, 1); } }; if (under) { k.globalCompositeOperation = 'destination-over'; paint_(); ink(); k.globalCompositeOperation = 'source-over'; } else { ink(); paint_(); } }
   const h = hands[S ? 'r' : back ? 'r' : 'l']; let out = c; if (flip) { out = mkCanvas(PW, PH); const n = out.getContext('2d'); n.translate(PW, 0); n.scale(-1, 1); n.drawImage(c, 0, 0); }
   out.hand = flip ? [PW - 1 - h[0], h[1]] : h; out.top = hy; return spriteCache[key] = out;
 }
 const HAIR = { Wren: R(18, .65, .42), Bram: R(42, .7, .55), Sorrel: R(285, .4, .48), Odo: R(200, .25, .32) }, SKIN = { Wren: R(26, .6, .72), Bram: R(24, .5, .66), Sorrel: R(24, .5, .5), Odo: R(28, .55, .7) };
 const kid = c => c.id || c.n; // who somebody is, whatever the player has named them
-const hero = (c, pose, bare) => heroSprite(kid(c) + c.job, HAIR[kid(c)], SKIN[kid(c)], c.job, pose, { w: bare && c.w && IT[c.w].ty !== 'fist' ? null : c.w, a: c.a, c: c.c });
+const hero = (c, pose, bare, away) => // bare: no weapon at all, away: slung as in towns
+  heroSprite(kid(c) + c.job, HAIR[kid(c)], SKIN[kid(c)], c.job, pose, { w: bare && c.w && IT[c.w].ty !== 'fist' ? null : c.w, a: c.a, c: c.c, away });
 const folkSprite = (i, pose) => heroSprite('folk' + i, R([20, 45, 0, 210, 30, 60][i % 6], [.5, .6, 0, .1, .4, .2][i % 6], [.3, .55, .75, .25, .4, .5][i % 6]), R(26, .5, [.72, .55, .66][i % 3]), FOLK[i % FOLK.length], pose, null, i % 2);
