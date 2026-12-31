@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Barrowmark</title>
+<meta name="claude:search" content="Barrowmark is a playable 16-bit style open world role-playing game. You explore a large map of caves and ruins with a party of four, take quests in towns, fight turn-based battles and level up through a ten-job system. Works with keyboard, game controller, mouse or touch. Looks like a 2.5D take on a classic SNES JRPG: pixel art characters in a lit 3D world, with blue menu windows.">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none}
+body{color-scheme:dark;background:#120e26;color:#efeaff;font:16px/1.4 Verdana,sans-serif;display:flex;flex-direction:column;user-select:none;-webkit-user-select:none;touch-action:none;
+background-image:linear-gradient(45deg,#1a1436 25%,transparent 25% 75%,#1a1436 75%),linear-gradient(45deg,#1a1436 25%,transparent 25% 75%,#1a1436 75%);background-size:16px 16px;background-position:0 0,8px 8px}
+#stage{flex:1;min-height:0;display:grid;place-items:center}#stage canvas{grid-area:1/1;position:relative}#gl{image-rendering:auto!important}
+canvas{image-rendering:pixelated;display:block;touch-action:none}
+#pad{display:none;height:212px;flex:none;position:relative;background:#2a2150;border-top:3px solid #6b5bb0}
+.touch #pad{display:block}
+#pad button{position:absolute;border:0;color:#efeaff;font:700 15px Verdana,sans-serif;background:#4a3d86;box-shadow:inset 0 3px #7465bd,inset 0 -4px #30265e;touch-action:none}
+#pad button.on{background:#8d7be0;box-shadow:none}
+#cross{position:absolute;left:14px;top:26px;width:162px;height:162px;touch-action:none}
+#cross{border-radius:50%;background:#30265e;box-shadow:inset 0 4px #1d1642,inset 0 -3px #5a4b9c}
+#cross b{position:absolute;left:47px;top:47px;width:68px;height:68px;border-radius:50%;background:#7b69cc;box-shadow:inset 0 4px #a99af0,inset 0 -5px #4a3d86,0 4px 0 #1d1642;pointer-events:none}
+#bA,#bB{width:70px;height:70px;border-radius:50%}#bA{right:14px;top:34px;background:#b8324f!important;box-shadow:inset 0 3px #e8637c,inset 0 -4px #7c1c35!important}#bB{right:92px;top:82px}
+#bM,#bP,#bR{height:44px;width:66px;border-radius:22px;font-size:13px!important}#bM{right:14px;bottom:10px}#bR{right:94px;bottom:8px}#bP{right:94px;top:14px}
+@media(orientation:landscape){.touch #pad{position:fixed;inset:auto 0 0 0;height:200px;background:none;border:0;opacity:.72;pointer-events:none}#pad button,#cross{pointer-events:auto}}
+#noscript{padding:20px}
+</style></head><body>
+<div id="stage"><canvas id="gl" aria-hidden="true"></canvas><canvas id="c" width="256" height="224" tabindex="0" aria-label="Barrowmark game screen"></canvas></div>
+<div id="pad" aria-label="Touch controls"><div id="cross"><b></b></div>
+<button id="bP" data-a="map">Map</button><button id="bB" data-a="cancel">B</button><button id="bA" data-a="ok">A</button><button id="bR" data-a="run">Run</button><button id="bM" data-a="menu">Menu</button></div>
+<script src="js/core.js"></script><script src="js/art.js"></script><script src="js/audio.js"></script><script src="js/data.js"></script>
+<script src="js/world.js"></script><script src="js/view3d.js"></script><script src="js/battle.js"></script><script src="js/menus.js"></script><script src="js/factions.js"></script><script src="js/game.js"></script>
+</body></html>

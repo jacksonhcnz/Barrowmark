@@ -1,1 +1,26 @@
 # Barrowmark
+
+A 16-bit style open world RPG built from an eight-page paper design. Open `index.html` in a browser; there is no build step.
+
+| Design page | Where it lives |
+| --- | --- |
+| Core concept, core loop | `js/game.js` (field, discovery, quests), `js/menus.js` (boards, rewards) |
+| Controls and controller support | `js/core.js` |
+| Story and world | `js/data.js` (places, text), `js/world.js` (map, towns, caves, ruins) |
+| Art style | `js/art.js` (every sprite is drawn in code) |
+| 2.5D view | `js/view3d.js` (3D world, light and shadow; uses three.js 0.147, bundled as `js/three.min.js`, and falls back to flat 2D without it) |
+| Audio | `js/audio.js` (chip music and effects) |
+| Job system, combat | `js/data.js` (jobs, skills, monsters), `js/battle.js` |
+
+To tune the game, start with the tables in `js/data.js`.
+
+Walking is free in every direction: controller stick, touch pad, or hold the mouse on the ground to walk towards it. Keyboard and d-pad give eight directions. Walls and entrances still use the 16-pixel tile grid.
+
+Characters have eight views (`LOOKS` in `js/game.js`; templates in `js/art.js`). In towns the other three party members follow the leader's path.
+
+Any inn has a Change party screen (`partyMenu` in `js/menus.js`). `G.party` is who is travelling (at least one, first is the leader); `G.bench` is who is waiting. They earn no experience; `catchUp` in `js/battle.js` raises them to the level for the current part of the story (`storyLv`), and never lowers anyone.
+
+Equipment is drawn on the characters (`dress`, `cloak` and `carry` in `js/art.js`): weapon shape by type, metal by tier (`TIERC`), own colours for named weapons (`UNIQC`), and a detail for every charm.
+
+Factions, oaths, the throne-door duel, endings and the journal are in `js/factions.js` (`FACT` holds all their text). Journal entries are derived from progress, not stored, so old saves get a full journal.
+Job trials (masters, unique job gear that scales with party level) are in the same file under `TRIAL` and `relic`.
