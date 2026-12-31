@@ -14,10 +14,11 @@ function mkCanvas(w, h) { const c = document.createElement('canvas'); c.width = 
 
 function fit() {
   const st = document.getElementById('stage'), d = window.devicePixelRatio || 1, aw = st.clientWidth * d, ah = st.clientHeight * d;
-  let s = Math.max(1, Math.min(ah / H, aw / 256)); s = s < 4 ? Math.floor(s * 4) / 4 : Math.floor(s);
-  W = clamp(Math.floor(aw / s / 2) * 2, 256, 400); OX = (W - 256) / 2;
+  // fill the height, then widen the view to reach the sides (up to 400, the width of the backdrops)
+  const s = Math.max(1, Math.min(ah / H, aw / 256)); W = clamp(Math.round(aw / s / 2) * 2, 256, 400); OX = (W - 256) / 2;
   if (cv.width !== W) cv.width = W;
-  cv.style.width = W * s / d + 'px'; cv.style.height = H * s / d + 'px'; if (window.V3) V3.size(W * s / d, H * s / d);
+  const cw = Math.abs(W * s - aw) < 2 * s ? aw : W * s, ch = H * s; // close enough: meet the edge exactly
+  cv.style.width = cw / d + 'px'; cv.style.height = ch / d + 'px'; if (window.V3) V3.size(cw / d, ch / d);
 }
 addEventListener('resize', fit);
 
