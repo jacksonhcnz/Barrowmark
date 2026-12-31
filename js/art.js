@@ -246,7 +246,8 @@ function heroSprite(id, hair, skin, look, pose, gear) {
   return spriteCache[key] = c;
 }
 const HAIR = { Wren: R(18, .65, .42), Bram: R(42, .7, .55), Sorrel: R(285, .4, .48), Odo: R(200, .25, .32) }, SKIN = { Wren: R(26, .6, .72), Bram: R(24, .5, .66), Sorrel: R(24, .5, .5), Odo: R(28, .55, .7) };
-const hero = (c, pose, bare) => heroSprite(c.n + c.job, HAIR[c.n], SKIN[c.n], c.job, pose, { w: bare && c.w && IT[c.w].ty !== 'fist' ? null : c.w, a: c.a, c: c.c });
+const kid = c => c.id || c.n; // who somebody is, whatever the player has named them
+const hero = (c, pose, bare) => heroSprite(kid(c) + c.job, HAIR[kid(c)], SKIN[kid(c)], c.job, pose, { w: bare && c.w && IT[c.w].ty !== 'fist' ? null : c.w, a: c.a, c: c.c });
 const folkSprite = (i, pose) => heroSprite('folk' + i, R([20, 45, 0, 210, 30, 60][i % 6], [.5, .6, 0, .1, .4, .2][i % 6], [.3, .55, .75, .25, .4, .5][i % 6]), R(26, .5, [.72, .55, .66][i % 3]), FOLK[i % FOLK.length], pose);
 
 // ---------- Monsters: painters on a 48-unit stage, all facing right ----------

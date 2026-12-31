@@ -24,3 +24,9 @@ Equipment is drawn on the characters (`dress`, `cloak` and `carry` in `js/art.js
 
 Factions, oaths, the throne-door duel, endings and the journal are in `js/factions.js` (`FACT` holds all their text). Journal entries are derived from progress, not stored, so old saves get a full journal.
 Job trials (masters, unique job gear that scales with party level) are in the same file under `TRIAL` and `relic`.
+
+A new game asks for a name (`nameEntry`) and starts with one person. Bram, Sorrel and Odo wait in Hearthwick, Saltmere and Highgarde and can be recruited (`MATES`), all in `js/factions.js`. Look people up with `kid(c)`, not by their name, since the player chooses it. Foes are gentler for small parties (`FEWHP`, `FEWATK` in `js/battle.js`).
+
+## Android app
+
+`android/build.sh` bundles the game into an offline app for Android phones and handhelds; its header lists what to install and how to run it. The signing key is kept out of this repository.

@@ -13,7 +13,7 @@ const FACT = {
     ],
     vow: 'You are sworn to the Lanternwatch. When the star is in your hands they expect you to bring it to them, to be buried under a light and watched for ever.',
     oath: 'Swear to the Lanternwatch, and when the star falls into your hands, give it to us. We will bury it, and we will stay awake.', gift: 'watchlan', sworn: 'We will be at the throne when it is done. Bring the star down to us. Do not listen if it speaks.', cold: 'You swore to somebody else. I will keep your light burning anyway. That is what the watch is.',
-    end: ['They put the star in a lantern and hung it in the deepest barrow in the Mark.', 'Ilse took the first night. There is a rota now. It has been written out for nine hundred years.', 'Maud carved her own confession under the names on the wall, and then asked for the second night.', 'Wren kept the sword. Bram kept the appetite. Sorrel kept the notes. Odo is on the rota for Tuesdays.'], after: 'Quiet night. Every one of them has been. I still count them.', endLog: 'You gave the star to the Lanternwatch. It is buried under a light that never goes out, and somebody is always awake beside it.'
+    end: ['They put the star in a lantern and hung it in the deepest barrow in the Mark.', 'Ilse took the first night. There is a rota now. It has been written out for nine hundred years.', 'Maud carved her own confession under the names on the wall, and then asked for the second night.', '@Odo is on the rota for Tuesdays.'], after: 'Quiet night. Every one of them has been. I still count them.', endLog: 'You gave the star to the Lanternwatch. It is buried under a light that never goes out, and somebody is always awake beside it.'
   },
   crown: {
     n: 'The Crownsworn', rep: 'Lady Corvane', town: 'high', at: 4, sp: 7, lead: 'Lady Corvane', col: '#c79bff', want: 'Rule it. A crown fails on a dead head, so put one on the living.',
@@ -26,7 +26,7 @@ const FACT = {
     ],
     vow: 'You are sworn to the Crownsworn. When the star is in your hands Corvane expects you to set it in the fifth crown, which she means to wear.',
     oath: 'Swear to the Crownsworn, and when you take the star, set it in my circlet. I will carry it, and I will tell it no.', gift: 'circlet', sworn: 'When the first king falls, bring me the star. Quickly, please, before I think better of it.', cold: 'You have chosen other company. I shall see you at the throne, then. I would bring everyone.',
-    end: ['You set the star in the circlet, and the circlet on a living head.', 'Corvane ruled the Mark for eleven good years. The roads were safe, and nothing knocked.', 'She does not sleep now. She says it is only talking. She says it has begun to ask nicely.', 'Wren kept the sword. Bram kept the appetite. Sorrel kept the notes. Odo writes to her, and the replies have started to come first.'], after: 'It asked after you this morning. I told it no. It is really quite a small word.', endLog: 'You set the star in the fifth crown and Corvane put it on. She hears it every day, and every day she tells it no.'
+    end: ['You set the star in the circlet, and the circlet on a living head.', 'Corvane ruled the Mark for eleven good years. The roads were safe, and nothing knocked.', 'She does not sleep now. She says it is only talking. She says it has begun to ask nicely.', '@Odo writes to her, and the replies have started to come first.'], after: 'It asked after you this morning. I told it no. It is really quite a small word.', endLog: 'You set the star in the fifth crown and Corvane put it on. She hears it every day, and every day she tells it no.'
   },
   flame: {
     n: 'The Veiled Flame', rep: 'Mother Sefa', town: 'fen', at: 4, sp: 8, lead: 'Mother Sefa', col: '#ff8a5a', want: 'Wake it. The star has been calling for three hundred years, and nobody has asked it why.',
@@ -39,11 +39,11 @@ const FACT = {
     ],
     vow: 'You are sworn to the Veiled Flame. When the star is in your hands Sefa asks only that you open them, and let it go home.',
     oath: 'Swear to the Flame, and when you hold the star, do not put it out and do not lock it up. Open your hands.', gift: 'veilember', sworn: 'It knows your names now. It is frightened of you. Be gentle, at the end.', cold: 'You have promised it to somebody. I will not beg. It has done enough of that for both of us.',
-    end: ['You opened your hands, and the star went up.', 'It had only ever been asking the way home. Three hundred years of knocking, and nobody had tried the door.', 'Every fire in the Mark leaned toward the sky that night. In the morning they burned the way fires do.', 'Wren kept the sword. Bram kept the appetite. Sorrel kept the notes. Odo says there is a new light, low in the north, and that it waves back.'], after: 'The lamp is only a lamp now. I find I do not mind. I look up instead.', endLog: 'You let the star go. It went home. There is a new light low in the north, and Odo insists that it waves back.'
+    end: ['You opened your hands, and the star went up.', 'It had only ever been asking the way home. Three hundred years of knocking, and nobody had tried the door.', 'Every fire in the Mark leaned toward the sky that night. In the morning they burned the way fires do.', '@Odo says there is a new light, low in the north, and that it waves back.'], after: 'The lamp is only a lamp now. I find I do not mind. I look up instead.', endLog: 'You let the star go. It went home. There is a new light low in the north, and it seems to wave back.'
   }
 };
 acc('watchlan', 'Watch Lantern', 'Max HP +15%. Blocks poison and sleep.', { hp: .15, im: ['poison', 'sleep'] }, 3000); acc('circlet', 'Sworn Circlet', 'Attack and magic +14%.', { str: .14, ma: .14 }, 3000); acc('veilember', 'Veiled Ember', 'Magic and agility +12%. Halves fire.', { ma: .12, agi: .12, res: 'fire' }, 3000);
-const OUT_LINES = ['The star went out like a candle in a clean room.', 'In Hearthwick, Elder Maud lay awake and listened to nothing at all.', 'The barrows stand open now. Children dare each other to go in.', 'Wren kept the sword. Bram kept the appetite. Sorrel kept the notes. Odo kept a small light in the window, in case.'];
+const OUT_LINES = ['The star went out like a candle in a clean room.', 'In Hearthwick, Elder Maud lay awake and listened to nothing at all.', 'The barrows stand open now. Children dare each other to go in.', '@Odo kept a small light in the window, in case.'];
 const fst = () => G.fac || (G.fac = { n: { lan: 0, crown: 0, flame: 0 }, met: {}, seen: {}, oath: null, duel: 0, end: null, jn: 0 });
 const facQ = f => G.quests.find(q => q.k === 'fac' && q.fac === f && q.s !== 'done');
 function facMark(o) { // what to float over a faction leader's head
@@ -185,6 +185,30 @@ async function trialMenu() {
   const K = Object.keys(TRIAL); let j = K[0]; const p = panel(() => { win(4, 4, 248, 216); g.fillStyle = '#ffffff30'; g.fillRect(12, 144, 232, 1); const T = TRIAL[j], ok = G.jobs.includes(j); if (!ok) { text('Not yet known', 14, 151, C.dim); wrap(`The ${j} job is still held in a stone somewhere. Clear the main barrows to find it.`, 200).forEach((s, i) => text(s, 14, 164 + i * 11)); return; } text(T.n, 14, 151, C.gold); g.drawImage(hero(T.look, LOOKS[(now / 700 | 0) % 8] + '0'), 218, 150); wrap(trialLog(j), 196).slice(0, 5).forEach((s, i) => text(s, 14, 164 + i * 11)); });
   const m = new Menu({ x: 4, y: 4, w: 246, noBox: 1, rows: 10, title: 'Job trials', items: K.map(k => { const s = jtr()[k] || 0, ok = G.jobs.includes(k); return { t: ok ? k : '? ? ?', c: ok ? C.w : C.dim, r: !ok ? '' : s === 4 ? 'Mastered' : s || jobQ(k) ? `${s + 1} of 3` : 'Not begun', rc: s === 4 ? C.grn : C.dim }; }), onSel: i => j = K[i] }); while (await m.pick() >= 0) m.key('down'); m.close(); p.close();
 }
-const npcMark = o => o.fac ? facMark(o) : o.job ? trialMark(o.job) : '', npcCol = o => o.fac ? FACT[o.fac].col : TCOL;
-const npcSprite = o => o.job ? hero(TRIAL[o.job].look, o.dir + npcGait(o)) : folkSprite(o.sp, o.dir + npcGait(o));
+const npcMark = o => o.mate ? (now % 1800 < 1300 ? '!' : '') : o.fac ? facMark(o) : o.job ? trialMark(o.job) : '', npcCol = o => o.mate ? '#9dff9a' : o.fac ? FACT[o.fac].col : TCOL;
+const npcSprite = o => o.mate ? hero(MATES[o.mate].look || (MATES[o.mate].look = mkMate(o.mate)), o.dir + npcGait(o)) : o.job ? hero(TRIAL[o.job].look, o.dir + npcGait(o)) : folkSprite(o.sp, o.dir + npcGait(o));
 const personArt = k => TRIAL[k] ? hero(TRIAL[k].look, 'right0') : folkSprite(+k, 'right0');
+
+// ---------- Choosing a name, and the three people who can be asked to come along ----------
+const MATES = {
+  Bram: { town: 'hearth', hello: ['You are the one going to look at the knocking? Alone? With no lunch?', 'I am Bram. I hit things, and I carry the food. I would be doing both of those anyway.'], yes: 'Good. We leave now, or after breakfast. Your choice. It is after breakfast.', no: 'Suit yourself. I will be by the well. I am always by the well.' },
+  Sorrel: { town: 'salt', hello: ['Do not move. You are standing on my notes.', 'Sorrel. I am a magus. I am writing a book on what lives in the barrows, and so far it is all guesses. I need to go and look.'], yes: 'Excellent. If I shout "duck", please do not stop to ask which kind.', no: 'Then I shall go on guessing. The book will be shorter, and wrong.' },
+  Odo: { town: 'high', hello: ['Oh! Hello. Sorry. I was lighting a candle for whoever goes in next. I suppose that is you.', 'I am Odo. I mend people. I am not brave, but I am usually there, and that turns out to be most of it.'], yes: 'Right. Yes. I will bring the candle.', no: 'That is all right. I will keep it lit for you anyway.' }
+};
+async function mateTalk(o) {
+  const M = MATES[o.mate], T = fst().asked || (fst().asked = {}), c = mkMate(o.mate); if (!T[o.mate]) for (const s of M.hello) await say(s, o.mate); T[o.mate] = 1; catchUp(c);
+  if (await ask(`Travel with ${o.mate}? (${c.job}, level ${c.lv})`, ['Come with me', 'Not now']) !== 0) { await say(M.no, o.mate); return save(); }
+  await say(M.yes, o.mate); G.party.push(c); restOne(c); F.map.objs = F.map.objs.filter(q => q !== o); P.trail = []; P.fl = []; sfx('level'); toast(`${o.mate} joined the party`, C.gold); await say(`${o.mate} joined you. If you would rather travel alone, any inn has a bed for your companions.`); save();
+}
+const restOne = c => { const s = stats(c); c.hp = s.mhp; c.mp = s.mmp; };
+// endings close on whoever actually came along
+const lastLine = s => { if (s[0] !== '@') return s; const R_ = roster(), has = id => R_.some(c => kid(c) === id); return [`${(R_.find(c => kid(c) === 'Wren') || R_[0]).n} kept the sword.`, has('Bram') && 'Bram kept the appetite.', has('Sorrel') && 'Sorrel kept the notes.', has('Odo') && s.slice(1)].filter(Boolean).join(' '); };
+async function nameEntry() {
+  fadeA = 0; let nm = '', typed = false; const MAX = 8, put = ch => { if (nm.length < MAX) nm += nm ? ch.toLowerCase() : ch.toUpperCase(); else sfx('no'); }, look = mkMate('Wren');
+  const p = panel(() => { g.fillStyle = '#0a0820'; g.fillRect(-OX, 0, W, H); win(36, 14, 184, 48); g.drawImage(hero(look, LOOKS[(now / 500 | 0) % 8] + '0'), 48, 26); text('What is your name?', 82, 22, C.gold); text(nm || 'Wren', 82, 40, nm ? C.w : C.dim); if (now % 700 < 400) { g.fillStyle = '#fff'; g.fillRect(83 + (nm ? tw(nm) : -3), 48, 5, 1); } text(device === 'key' ? 'Type a name, then press Enter' : `${btn('cancel')} deletes, ${btn('menu')} finishes`, 128, 206, C.dim, 1); });
+  const m = new Menu({ x: 36, y: 66, w: 184, cols: 7, lh: 18, items: [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ\'-', 'Del', 'Done'].map(t => ({ t })) }); m.onMenu = () => m.done(29);
+  typing = k => { if (/^[a-zA-Z'-]$/.test(k)) { put(k); typed = true; return true; } if (k === 'Backspace') { nm = nm.slice(0, -1); return true; } if (k === 'Enter' && (typed || !nm)) { m.done(29); return true; } return /^[^A-Z]$/.test(k) && k !== ' '; };
+  while (true) { const i = await m.pick(), t = i < 0 ? 'Del' : m.items[i].t; if (t === 'Done') break; typed = false; if (t === 'Del') nm = nm.slice(0, -1); else put(t); }
+  typing = null; m.close(); p.close(); return nm.replace(/^[-']+$/, '') || 'Wren';
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden && G && F.mode !== 'title' && !B) save(); });

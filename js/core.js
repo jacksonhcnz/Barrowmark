@@ -75,7 +75,7 @@ const SET = { bind: DEF_BIND(), mus: 7, sfx: 7, run: false, win: 0, rumble: true
 try { const s = JSON.parse(localStorage.getItem('barrowmark.settings') || 'null'); if (s) { Object.assign(SET, s); if (!s.v && matchMedia('(pointer:coarse)').matches) SET.run = false; } SET.v = 2; } catch (e) { }
 const saveSet = () => { try { localStorage.setItem('barrowmark.settings', JSON.stringify(SET)); } catch (e) { } };
 winHue = SET.win;
-const held = {}, rep = {}; let device = 'key', padName = '', capture = null;
+const held = {}, rep = {}; let device = 'key', padName = '', capture = null, typing = null; // typing: receives letters while a name is being entered
 const src = { key: {}, pad: {}, touch: {} };
 // free-angle walking input: unit vectors from the pad stick and touch pad, and a held pointer in screen pixels
 const stick = { pad: null, touch: null, aim: null };
@@ -85,11 +85,13 @@ function setSrc(k, a, v) { if (!!src[k][a] === v) return; src[k][a] = v; const h
 addEventListener('keydown', e => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (capture && capture.dev === 'key') { e.preventDefault(); if (!e.repeat) capture.fn(e.code); return; }
+  if (typing && typing(e.key)) { e.preventDefault(); device = 'key'; return; }
   for (const a of ACTS) if (SET.bind.key[a].includes(e.code)) { e.preventDefault(); device = 'key'; if (!e.repeat) setSrc('key', a, true); }
 });
 addEventListener('keyup', e => { for (const a of ACTS) if (SET.bind.key[a].includes(e.code)) setSrc('key', a, false); });
 addEventListener('blur', () => { for (const a of ACTS) for (const k in src) { src[k][a] = false; held[a] = false; } stick.touch = stick.aim = stick.pad = null; });
 let padErr = false, capWas = null;
+const hideTouch = () => { if (document.body.classList.contains('touch')) { document.body.classList.remove('touch'); fit(); } };
 function pollPad() {
   if (padErr) return; let ps; try { ps = navigator.getGamepads ? navigator.getGamepads() : []; } catch (e) { padErr = true; return; }
   let p = null; for (const q of ps) if (q && q.connected && (!p || q.mapping === 'standard')) p = q;
@@ -102,6 +104,7 @@ function pollPad() {
   const al = Math.hypot(ax, ay); stick.pad = al > .3 ? [ax / al, ay / al] : null; if (stick.pad) device = 'pad';
   if (Math.abs(ax) > Math.abs(ay)) st.up = st.down = false; else st.left = st.right = false;
   if (p.mapping !== 'standard' && p.axes.length > 9) { const h = p.axes[9]; if (h <= 1) { const d = Math.round((h + 1) * 3.5); if ([7, 0, 1].includes(d)) st.up = true; if ([1, 2, 3].includes(d)) st.right = true; if ([3, 4, 5].includes(d)) st.down = true; if ([5, 6, 7].includes(d)) st.left = true; } }
+  if (st.up || st.down || st.left || st.right || b.some(v => v)) hideTouch(); // a controller is in use: give its space back to the picture
   for (const a of ACTS) { const v = !!(st[a] || SET.bind.pad[a].some(i => b[i])); if (v) device = 'pad'; setSrc('pad', a, v); }
 }
 function rumble(ms = 120, s = .5) { if (!SET.rumble || device !== 'pad') return; try { for (const p of navigator.getGamepads()) if (p && p.vibrationActuator) p.vibrationActuator.playEffect('dual-rumble', { duration: ms, strongMagnitude: s, weakMagnitude: s }).catch(() => { }); } catch (e) { } }
@@ -116,7 +119,7 @@ const btn = a => device === 'touch' ? { ok: 'A', cancel: 'B', menu: 'Menu', map:
   let on = false; const up = () => { on = false; stick.touch = null; knob.style.transform = ''; for (const a of dirs) setSrc('touch', a, false); };
   cross.addEventListener('pointerdown', e => { on = true; try { cross.setPointerCapture(e.pointerId); } catch (x) { } mv(e); }); cross.addEventListener('pointermove', e => on && mv(e)); for (const n of ['pointerup', 'pointercancel']) cross.addEventListener(n, up);
   for (const b of document.querySelectorAll('#pad button')) { const s = v => e => { e.preventDefault(); device = 'touch'; b.classList.toggle('on', v); setSrc('touch', b.dataset.a, v); }; b.addEventListener('pointerdown', s(true)); for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, s(false)); }
-  const showTouch = () => { if (!document.body.classList.contains('touch')) { document.body.classList.add('touch'); fit(); } };
+  const showTouch = () => { if (!padName && !document.body.classList.contains('touch')) { document.body.classList.add('touch'); fit(); } };
   if (matchMedia('(pointer:coarse)').matches) { document.body.classList.add('touch'); device = 'touch'; }
   addEventListener('touchstart', showTouch, { passive: true });
   cv.addEventListener('pointerdown', e => {

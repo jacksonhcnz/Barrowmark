@@ -89,7 +89,7 @@ function buildTown(t) {
   for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) { const e = x < 2 || x > m.w - 3 || y < 2, b = y > m.h - 2 && (x < 13 || x > 16); if ((e || b) && !path[y * m.w + x]) { solid({ vale: 'oak', mire: 'dead', dune: 'palm', frost: 'pine', ash: 'dead' }[reg] + rg.i(3), x, y); } else if (!m.g[y * m.w + x] && !path[y * m.w + x] && rg() > .93) { if (reg === 'vale' || reg === 'dune') m.props.push(['flower', x + .5, y + .8]), put.push([y, () => drawP('flower', x * S + 8, y * S + 14, k)]); } }
   put.sort((a, b) => a[0] - b[0]).forEach(p => p[1]()); const ls = [...LINES[reg]]; for (const [x, y] of [[10, 10], [19, 12], [12, 17], [24, 18], [8, 18]]) m.objs.push({ k: 'npc', x, y, px: x * S, py: y * S, solid: 1, sp: rg.i(6), dir: 'down', line: ls.splice(rg.i(ls.length), 1)[0] || LINES[reg][0], tm: rg() * 2000, hx: x, hy: y, rumor: x === 19 });
   const spots = [[17, 15], [12, 14], [18, 17], [11, 12], [20, 9], [10, 16]], place = o => { const i = spots.findIndex(([x, y]) => !m.g[y * m.w + x] && !m.objs.some(q => q.x === x && q.y === y)), [x, y] = spots.splice(i, 1)[0]; m.objs.push({ k: 'npc', x, y, px: x * S, py: y * S, solid: 1, dir: 'down', tm: Infinity, hx: x, hy: y, ...o }); };
-  for (const f in FACT) if (FACT[f].town === t.id) place({ fac: f, sp: FACT[f].sp }); for (const j in TRIAL) if (TRIAL[j].town === t.id) place({ job: j, sp: 0 });
+  for (const f in FACT) if (FACT[f].town === t.id) place({ fac: f, sp: FACT[f].sp }); for (const id in MATES) if (MATES[id].town === t.id && G && !roster().some(c => kid(c) === id)) place({ mate: id, sp: 0 }); for (const j in TRIAL) if (TRIAL[j].town === t.id) place({ job: j, sp: 0 });
   return m;
 }
 

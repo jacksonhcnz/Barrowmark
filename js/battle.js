@@ -6,7 +6,7 @@ const learned = (c, j) => (j in c.jp) ? JOBS[j].lv.slice(0, jobLv(c, j)).flat() 
 const skillsOf = (c, j) => learned(c, j).filter(s => s[0] !== '*');
 const passivesOf = c => { const s = learned(c, c.job).filter(s => s[0] === '*').map(s => s.slice(1)); if (c.pas) s.push(c.pas); return s; };
 function stats(c) {
-  const J = JOBS[c.job], b = HEROES.find(h => h[0] === c.n)[2], f = (c.lv + 8) / 12, L = c.lv, P = passivesOf(c), has = p => P.includes(p), W_ = IT[c.w] || { atk: 2, mag: 2 }, A = IT[c.a] || { def: 0, mdf: 0 }, X = IT[c.c] || {}, s = J.s, ex = k => (X[k] || 0) + (W_[k] || 0) + (A[k] || 0);
+  const J = JOBS[c.job], b = HEROES.find(h => h[0] === kid(c))[2], f = (c.lv + 8) / 12, L = c.lv, P = passivesOf(c), has = p => P.includes(p), W_ = IT[c.w] || { atk: 2, mag: 2 }, A = IT[c.a] || { def: 0, mdf: 0 }, X = IT[c.c] || {}, s = J.s, ex = k => (X[k] || 0) + (W_[k] || 0) + (A[k] || 0);
   const hp = 1 + (has('stalwart') ? .2 : 0) + ex('hp'), mp = 1 + (has('serene') ? .3 : 0) + ex('mp');
   return {
     mhp: Math.round((38 + L * 14 + .12 * L * L) * b[2] * s[2] * hp), mmp: Math.round((12 + L * 3.4) * b[3] * s[3] * mp), atk: Math.round((W_.atk + 10 * f * b[0] * s[0]) * (1 + (has('dheart') ? .15 : 0) + ex('str'))), mag: Math.round((W_.mag + 10 * f * b[3] * s[3]) * (1 + (has('focus') ? .2 : 0) + ex('ma'))),
@@ -44,10 +44,13 @@ function mkFoe(id, lv, boss) {
 }
 const alive = l => l.filter(u => u.hp > 0);
 function mkHero(c, i) { const s = stats(c); return { c, n: c.n, ...s, hp: c.hp, mp: c.mp, st: {}, ct: 0, x: 194 + i * 9, y: 78 + i * 21, i, pose: 'left0' }; }
+// a smaller party meets gentler foes, so travelling alone is hard but fair
+const FEWHP = [.27, .56, .78, 1], FEWATK = [.62, .84, .93, 1];
 async function battle(o) {
   sfx('enc'); rumble(200, .6); const old = curTrack; music(o.boss ? 'boss' : 'battle');
   await tween(480, t => { B0 = t; }); B0 = 0; fadeA = 1;
   const foes = o.boss ? [mkFoe(null, o.boss.lv + (o.boss.lvx || 0), o.boss), ...(o.adds || [])] : o.foes.map(f => mkFoe(f.mon, f.lv));
+  const few = G.party.length - 1; for (const e of foes) { if (o.boss) e.hp = e.mhp = Math.round(e.mhp * FEWHP[few]); if (!o.boss) e.xp = Math.round(e.xp * [1.4, 1.2, 1.05, 1][few]); e.atk *= FEWATK[few]; e.mag *= FEWATK[few]; }
   const POS = { 1: [[74, 134]], 2: [[46, 98], [98, 140]], 3: [[38, 92], [98, 110], [48, 146]], 4: [[34, 90], [94, 94], [44, 146], [106, 146]] }[foes.length]; const cnt = {};
   foes.forEach((e, i) => { [e.x, e.y] = o.boss ? [76, 148] : POS[i]; cnt[e.n] = (cnt[e.n] || 0) + 1; e.k = cnt[e.n]; }); foes.forEach(e => { if (cnt[e.n] > 1) e.n += ' ' + 'ABCD'[e.k - 1]; });
   B = { e: foes, p: G.party.map(mkHero), bg: backdrop(o.bg), fx: [], nums: [], msg: '', shake: 0, cur: null, order: [], tgt: null, flash: 0, bossFight: !!o.boss, t0: now, gold: 0 };
