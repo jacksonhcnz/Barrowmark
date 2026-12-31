@@ -116,6 +116,13 @@ function buildDun(d, floor) {
   // a chest or lever must never wall off the path
   for (const o of m.objs) if (o.solid && (o.k === 'chest' || o.k === 'lever')) { m.g[o.y * W_ + o.x] = 1; const z = bfs(...st); if ((last ? z[13 * W_ + cx] : z[17 * W_ + cx]) < 0 || m.objs.some(p => p !== o && !['boss', 'gate'].includes(p.k) && [[1, 0], [-1, 0], [0, 1], [0, -1], [0, 0]].every(([i, j]) => z[(p.y + j) * W_ + p.x + i] < 0))) { o.gone = o.k === 'chest'; if (o.k === 'lever') { o.solid = 0; } } m.g[o.y * W_ + o.x] = 0; } m.objs = m.objs.filter(o => !o.gone);
   { const bl = m.objs.filter(o => o.solid && o.k !== 'gate'); for (const o of bl) m.g[o.y * W_ + o.x] = 1; const z = bfs(...st); for (const o of bl) m.g[o.y * W_ + o.x] = 0; m.objs = m.objs.filter(o => o.k !== 'chest' || [1, -1, W_, -W_].some(q => z[o.y * W_ + o.x + q] >= 0)); }
+  // the ways up and down are doorways cut into a north wall, each as near as it can be to the spot the layout chose
+  { const bl = m.objs.filter(o => o.solid && o.k !== 'gate'); for (const o of bl) m.g[o.y * W_ + o.x] = 1; const z = bfs(...st); for (const o of bl) m.g[o.y * W_ + o.x] = 0; m.doors = [];
+    for (const o of m.objs) if (o.k === 'exit' || o.k === 'stair') { let best = null, bs = 1e9; for (let y = 13; y < H_ - 3; y++) for (let x = 3; x < W_ - 3; x++) {
+      if (!m.solid(x, y) || m.solid(x, y + 1) || z[(y + 1) * W_ + x] < 0 || !m.solid(x - 1, y) || !m.solid(x + 1, y) || m.objs.some(q => q !== o && Math.abs(q.x - x) < 2 && Math.abs(q.y - y - 1) < 2) || m.doors.some(q => Math.abs(q.x - x) < 5 && Math.abs(q.y - y) < 5)) continue;
+      let s = Math.hypot(x - o.x, (y + 1 - o.y) * 1.2); if (m.solid(x - 1, y + 1) || m.solid(x + 1, y + 1)) s += 6; if (m.solid(x, y + 2)) s += 6; for (let j = 1; j < 4; j++) for (let i = -1; i < 2; i++) if (!m.solid(x + i, y - j)) s += j === 1 ? 60 : j === 2 ? 14 : 5; if (s < bs) { bs = s; best = [x, y]; } }
+      if (!best) { console.warn('no doorway', d.id, floor, o.k); continue; } [o.x, o.y] = best; m.doors.push(o); if (o.k === 'exit') { m.sx = o.x; m.sy = o.y + 1; } }
+    for (const o of m.doors) m.g[o.y * W_ + o.x] = 0; }
   dunBooks(m, d, floor); bakeDun(m); return m;
 }
 function bakeDun(m) {
@@ -128,7 +135,7 @@ function bakeDun(m) {
     const q = r[clamp(Math.floor(v * 5 + bay(x, y) * .7), 0, 4)]; const dk = pj(x, y) && v < .3 ? .55 : 1; im.data[i] = q[0] * dk; im.data[i + 1] = q[1] * dk; im.data[i + 2] = q[2] * dk; im.data[i + 3] = 255;
   }
   k.putImageData(im, 0, 0);
-  for (let y = 0; y < m.h - 1; y++) for (let x = 1; x < m.w - 1; x++) if (sol(x, y) && !sol(x, y + 1)) { const h = hash(x, y, 31); if (!cave_ && x % 5 === 2 && h > .25) { drawP('torch', x * S + 8, y * S + 15, k); lit.push([x * S + 8, y * S + 5]); } else if (cave_ && h > .88) { const s = new Sc(12, 14), cr = R({ vale: 275, mire: 95, dune: 40, frost: 190, ash: 16, hollow: 320 }[m.d.r], .8, .6); s.poly([[3, 13], [2, 5], [5, 2], [6, 13]], cr, 1.1, .2).poly([[6, 13], [7, 1], [10, 6], [9, 13]], cr, 1, .1); k.drawImage(s.done(), x * S + 1, y * S + 5); lit.push([x * S + 8, y * S + 12, 1]); } }
+  for (let y = 0; y < m.h - 1; y++) for (let x = 1; x < m.w - 1; x++) if (sol(x, y) && !sol(x, y + 1) && !m.doors.some(o => o.x === x && o.y === y + 1)) { const h = hash(x, y, 31), by = m.doors.some(o => o.y === y && Math.abs(o.x - x) === 1); if (!cave_ && (by || x % 5 === 2 && h > .25 && !m.doors.some(o => o.y === y && Math.abs(o.x - x) === 2))) { drawP('torch', x * S + 8, y * S + 15, k); lit.push([x * S + 8, y * S + 5]); } else if (cave_ && h > .88) { const s = new Sc(12, 14), cr = R({ vale: 275, mire: 95, dune: 40, frost: 190, ash: 16, hollow: 320 }[m.d.r], .8, .6); s.poly([[3, 13], [2, 5], [5, 2], [6, 13]], cr, 1.1, .2).poly([[6, 13], [7, 1], [10, 6], [9, 13]], cr, 1, .1); k.drawImage(s.done(), x * S + 1, y * S + 5); lit.push([x * S + 8, y * S + 12, 1]); } }
   if (m.floor === m.d.fl - 1 && m.d.main) { k.fillStyle = 'rgba(150,30,60,.55)'; k.fillRect(23 * S + 2, 6 * S, 12, 9 * S); k.fillStyle = 'rgba(255,215,110,.6)'; k.fillRect(23 * S + 2, 6 * S, 1, 9 * S); k.fillRect(23 * S + 13, 6 * S, 1, 9 * S); }
   m.lit = lit;
 }
