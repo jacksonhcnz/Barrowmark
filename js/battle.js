@@ -14,11 +14,11 @@ function stats(c) {
     def: Math.round((A.def + (X.def || 0) + 5 * f * b[2] * s[2]) * (has('tough') ? 1.25 : 1) * (has('regal') ? 1.18 : 1)), mdf: Math.round((A.mdf + 5 * f * b[3] * s[3]) * (has('sguard') ? 1.4 : 1) * (has('calm') ? 1.2 : 1)), agi: (10 + L * .2) * b[1] * s[1] * (1 + (has('fleet') ? .25 : 0) + (has('pack') ? .12 : 0) + (has('poise') ? .1 : 0) + (has('allround') ? .06 : 0) + ex('agi')), crit: .06 + (has('fury') ? .2 : 0) + (has('eagle') ? .12 : 0) + (has('keen') ? .16 : 0) + (has('lucky') ? .08 : 0) + ex('crit'), el: W_.el, im: [...(X.im || []), ...(A.im || [])], res: X.res, leech: X.leech, P
   };
 }
-const jobReq = j => JOBS[j].req, metReq = (c, j) => Object.entries(jobReq(j)).every(([k, l]) => k in c.jp && jobLv(c, k) >= l);
+const jobReq = j => JOBS[j].req, metReq = (c, j) => (taught() || !BASEJOBS.includes(j)) && Object.entries(jobReq(j)).every(([k, l]) => k in c.jp && jobLv(c, k) >= l);
 const jobOpen = (c, j) => G.jobs.includes(j) || j in c.jp || !!jobReq(j) && metReq(c, j); // mixed jobs open for one person at a time
 const jobRead = j => Object.keys(BOOKS).some(b => shelf()[b] && (BOOKS[b].job || []).includes(j)), jobList = c => Object.keys(JOBS).filter(j => jobOpen(c, j) || jobRead(j)); // everything else stays out of sight
 const jobKnown = j => jobRead(j) || roster().some(c => jobOpen(c, j));
-const jobWay = (c, j) => { const r = jobReq(j), d = DUN.find(d => d.job === j); return r ? Object.entries(r).map(([k, l]) => `${k} ${k in c.jp ? Math.min(jobLv(c, k), l) : 0} of ${l}`).join(', ') : d ? `Its stone is in the ${d.n}.` : ''; };
+const jobWay = (c, j) => { const r = jobReq(j), d = DUN.find(d => d.job === j); return r ? Object.entries(r).map(([k, l]) => `${k} ${k in c.jp ? Math.min(jobLv(c, k), l) : 0} of ${l}`).join(', ') + (BASEJOBS.includes(j) && !taught() ? '. Then see Elder Maud in Hearthwick.' : '') : d ? `Its stone is in the ${d.n}.` : ''; };
 async function newJobs() { // tell people about the jobs they have just earned
   learnLook();
   for (const c of G.party) { const S = c.op || (c.op = {}), l = Object.keys(JOBS).filter(j => jobReq(j) && !S[j] && !G.jobs.includes(j) && metReq(c, j)); if (!l.length) continue; for (const j of l) S[j] = 1; sfx('level'); await say(l.length === 1 ? `${c.n} has put two and two together. The ${l[0]} job is open to ${c.n}!\n${JOBS[l[0]].d}` : `New jobs are open to ${c.n}: ${l.join(', ')}.\nChoose Jobs in the menu to change.`); }

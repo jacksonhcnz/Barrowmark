@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '2.7.0'; // shown on the title screen; android/build.sh checks that the app has the same number
+const VERSION = '2.7.1'; // shown on the title screen; android/build.sh checks that the app has the same number
 // ---------- Data: skills, jobs, gear, monsters, places, story ----------
 // t: e1 one enemy, ea all enemies, p1 one ally, pa all allies, me self, dead fallen ally
 // k: phys (p = multiplier), mag, heal, st (status), and a few special kinds
