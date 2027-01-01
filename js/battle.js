@@ -20,6 +20,7 @@ const jobRead = j => Object.keys(BOOKS).some(b => shelf()[b] && (BOOKS[b].job ||
 const jobKnown = j => jobRead(j) || roster().some(c => jobOpen(c, j));
 const jobWay = (c, j) => { const r = jobReq(j), d = DUN.find(d => d.job === j); return r ? Object.entries(r).map(([k, l]) => `${k} ${k in c.jp ? Math.min(jobLv(c, k), l) : 0} of ${l}`).join(', ') : d ? `Its stone is in the ${d.n}.` : ''; };
 async function newJobs() { // tell people about the jobs they have just earned
+  learnLook();
   for (const c of G.party) { const S = c.op || (c.op = {}), l = Object.keys(JOBS).filter(j => jobReq(j) && !S[j] && !G.jobs.includes(j) && metReq(c, j)); if (!l.length) continue; for (const j of l) S[j] = 1; sfx('level'); await say(l.length === 1 ? `${c.n} has put two and two together. The ${l[0]} job is open to ${c.n}!\n${JOBS[l[0]].d}` : `New jobs are open to ${c.n}: ${l.join(', ')}.\nChoose Jobs in the menu to change.`); }
 }
 const need = l => Math.round(18 + 12 * l + 3 * l * l);

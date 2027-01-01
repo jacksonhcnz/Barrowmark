@@ -39,6 +39,8 @@ Jobs are in `JOBS` in `js/data.js`. One with `req` opens for a single person onc
 
 Job masters are in `TRIAL`: ten in `js/factions.js` and the later twelve in `js/school.js`, which also builds the Lantern School, a small town on a lake island with its own map (`buildIsle`), where the Magus, Red Mage, Summoner, Time Mage and Starcaller masters teach. A master with `room` is indoors. Until somebody has earned or read about a job, its master will not say what they teach.
 
+Elder Maud's second quest, "A Trade of Your Own" (`startLearn`, `learnLook` and `teach` in `js/menus.js`), asks the hero to reach Freelancer level 5 and pays with the four books marked `gift` in `BOOKS`, which are not on any shelf.
+
 Books are kept on shelves indoors, in bookcases in caves, and on altars in churches and tombs (`ALTAR` in `js/books.js`). The one that can be read sticks out and glints until it has been read.
 
 ## Android app
