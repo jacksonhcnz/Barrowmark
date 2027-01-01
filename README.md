@@ -37,6 +37,8 @@ Every building in town can be entered. Rooms are in `js/rooms.js`: `buildRoom` l
 
 Jobs are in `JOBS` in `js/data.js`. One with `req` opens for a single person once they have those job levels (Freelancer 5 opens the five base jobs); one without is in a job stone (`job` in `DUN`) and opens for everyone. The job screen lists only jobs that are open or named by a book that has been read (`job` in `BOOKS`), see `jobList` in `js/battle.js`.
 
+Job masters are in `TRIAL`: ten in `js/factions.js` and the later twelve in `js/school.js`, which also builds the Lantern School in Highgarde, where everyone who teaches magic stands. A master with `room` is indoors. Until somebody has earned or read about a job, its master will not say what they teach.
+
 ## Android app
 
 `android/build.sh` bundles the game into an offline app for Android phones and handhelds; its header lists what to install and how to run it. The signing key is kept out of this repository.

@@ -17,6 +17,7 @@ function stats(c) {
 const jobReq = j => JOBS[j].req, metReq = (c, j) => Object.entries(jobReq(j)).every(([k, l]) => k in c.jp && jobLv(c, k) >= l);
 const jobOpen = (c, j) => G.jobs.includes(j) || j in c.jp || !!jobReq(j) && metReq(c, j); // mixed jobs open for one person at a time
 const jobRead = j => Object.keys(BOOKS).some(b => shelf()[b] && (BOOKS[b].job || []).includes(j)), jobList = c => Object.keys(JOBS).filter(j => jobOpen(c, j) || jobRead(j)); // everything else stays out of sight
+const jobKnown = j => jobRead(j) || roster().some(c => jobOpen(c, j));
 const jobWay = (c, j) => { const r = jobReq(j), d = DUN.find(d => d.job === j); return r ? Object.entries(r).map(([k, l]) => `${k} ${k in c.jp ? Math.min(jobLv(c, k), l) : 0} of ${l}`).join(', ') : d ? `Its stone is in the ${d.n}.` : ''; };
 async function newJobs() { // tell people about the jobs they have just earned
   for (const c of G.party) { const S = c.op || (c.op = {}), l = Object.keys(JOBS).filter(j => jobReq(j) && !S[j] && !G.jobs.includes(j) && metReq(c, j)); if (!l.length) continue; for (const j of l) S[j] = 1; sfx('level'); await say(l.length === 1 ? `${c.n} has put two and two together. The ${l[0]} job is open to ${c.n}!\n${JOBS[l[0]].d}` : `New jobs are open to ${c.n}: ${l.join(', ')}.\nChoose Jobs in the menu to change.`); }
@@ -81,7 +82,7 @@ async function turn(o) {
   const stun = u.st.sleep || u.st.stop; for (const k in u.st) if (k !== 'guard' && --u.st[k] <= 0) delete u.st[k];
   if (stun) { await wait(300); return; }
   if (u.leap) { const l = u.leap; u.leap = null; const t = alive(B.e).includes(l) ? l : alive(B.e)[0]; u.air = 0; if (t) await act(u, { ...SK.leap, k: 'phys' }, [t]); return; }
-  if (u.wait) { const [t0, sk] = u.wait, t = alive(B.e).includes(t0) ? t0 : alive(B.e)[0]; u.wait = null; if (t) await act(u, { ...sk, k: 'phys' }, [t]); return; }
+  if (u.wait) { const [t0, sk] = u.wait, l = alive(u.foe ? B.p : B.e), t = l.includes(t0) ? t0 : l[0]; u.wait = null; if (t) await act(u, { ...sk, k: 'phys' }, [t]); return; }
   if (u.foe) return foeTurn(u);
   B.cur = u; await tween(120, t => u.dx = -10 * t); let done = false, r = null; while (!done) { r = await playerCmd(u, o); if (r === 'flee') { u.dx = 0; B.cur = null; return 'flee'; } done = !!r; } B.cur = null; tween(120, t => u.dx = -10 * (1 - t));
 }
