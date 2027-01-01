@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '2.9.0'; // shown on the title screen; android/build.sh checks that the app has the same number
+const VERSION = '2.9.1'; // shown on the title screen; android/build.sh checks that the app has the same number
 // ---------- Data: skills, jobs, gear, monsters, places, story ----------
 // t: e1 one enemy, ea all enemies, p1 one ally, pa all allies, me self, dead fallen ally
 // k: phys (p = multiplier), mag, heal, st (status), and a few special kinds
@@ -122,8 +122,8 @@ const JOBS = {
   Dancer: { grp: 'Dances', req: { Thief: 15, Bard: 15 }, s: [1.1, 1.4, .95, 1], w: ['dagger'], a: 'light', lv: [['sway', 'veils'], ['swoon'], ['*poise'], ['bladedance'], ['*encore']], d: 'Dances that leave enemies worse off.' },
   Samurai: { grp: 'The Cut', req: { Knight: 25, Lancer: 15 }, s: [1.4, 1.1, 1.1, .75], w: ['sword'], a: 'heavy', lv: [['onecut'], ['centre'], ['*keen'], ['moonarc'], ['*zan']], d: 'Waits. Then does not.' },
   'Time Mage': { grp: 'Hours', req: { Magus: 25, Summoner: 15 }, s: [.7, 1.15, .9, 1.4], w: ['rod'], a: 'robe', lv: [['quick', 'drag'], ['halt'], ['*hour'], ['rewind'], ['comet']], d: 'Lends time to friends. Takes it from enemies.' },
-  Kingsblade: { grp: 'Kingship', req: { Paladin: 30, Runeblade: 30, Samurai: 25 }, s: [1.45, 1.15, 1.35, 1.05], w: ['sword'], a: 'heavy', lv: [['kingsword'], ['rally'], ['*regal'], ['severance'], ['threeoaths']], d: 'What the old kings should have been.' },
-  Starcaller: { grp: 'Stars', req: { Summoner: 30, 'Time Mage': 30, 'Red Mage': 25 }, s: [.75, 1.1, .95, 1.6], w: ['rod', 'staff'], a: 'robe', lv: [['starshower'], ['nightveil'], ['*astral'], ['eclipse'], ['heavenfall']], d: 'Asks the sky, and the sky comes down.' }
+  Kingsblade: { grp: 'Kingship', req: { Paladin: 25, Runeblade: 25, Samurai: 25 }, s: [1.45, 1.15, 1.35, 1.05], w: ['sword'], a: 'heavy', lv: [['kingsword'], ['rally'], ['*regal'], ['severance'], ['threeoaths']], d: 'What the old kings should have been.' },
+  Starcaller: { grp: 'Stars', req: { Summoner: 25, 'Time Mage': 25, 'Red Mage': 25 }, s: [.75, 1.1, .95, 1.6], w: ['rod', 'staff'], a: 'robe', lv: [['starshower'], ['nightveil'], ['*astral'], ['eclipse'], ['heavenfall']], d: 'Asks the sky, and the sky comes down.' }
 };
 const BASEJOBS = ['Knight', 'Brawler', 'Thief', 'Cleric', 'Magus'];
 const MAXJOB = 50, FREE_LV = 10, SKILL_AT = [1, 5, 10, 18, 25], jpFor = l => Math.round(4 * (l - 1) + .4 * (l - 1) ** 2); // jpFor: total job points for a job level. 15 takes about 20 fights, 50 about 165
