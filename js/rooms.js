@@ -6,6 +6,7 @@ const WOODY = R(28, .45, .42), DARKW = R(22, .42, .28), IRON = R(222, .12, .5), 
 const INWALL = { vale: R(38, .32, .66), mire: R(40, .2, .46), dune: R(34, .45, .68), frost: R(214, .16, .56), ash: R(345, .1, .42) }, WALLH = 2.45;
 const ELDERSP = { hearth: 20, salt: 1, high: 4, fen: 3, sun: 13, frost: 12, cind: 5 };
 const HOMELINES = {
+  lantern: ['We sleep four to a room, and one of us is invisible. We do not know which one.', 'I clean up after the pupils. Last week I swept up a Tuesday.', 'If the kettle talks to you, be polite. It is somebody\'s homework.'],
   hearth: ['We leave the door open now. It used to knock, you see, and you could never tell which door it was.', 'Wipe your feet. I do not care how many barrows you have been in. Especially if it is a lot.', 'My husband says that he hears nothing at night. He says it every night, at about three.'],
   salt: ['If you came about the smell, that is the sea. If it is another smell, that is supper.', 'I mend nets. Something very large keeps giving me the work.', 'The tide came up to the step last week, looked in, and went home. Polite, for a tide.'],
   high: ['This house has stood for two hundred years. The roof has stood for six of them.', 'My son wants to be a knight. I have hidden all the saucepan lids.', 'You are an adventurer? Then you can reach that top shelf. No? Well, it was worth asking.'],
@@ -81,7 +82,7 @@ function flatFire(L, cx, cy) { const m = F.map; for (const [s, d, x, y] of m.fla
 // ---- going in and out ----
 const doorOf = (m, n) => m.objs.find(o => o.k === 'door' && o.n === n);
 function toRoom(t, n, at) { if (!F.map || F.map.t !== t || F.map.room) toTown(t); const tm = F.map, m = buildRoom(t, doorOf(tm, n)); m.town = tm; F.map = m; F.mode = 'town'; at && !blocked(Math.round(at.x), Math.round(at.y)) ? putP(at.x, at.y, at.dir) : putP(m.sx, m.sy, 'up'); }
-async function enterHouse(o) { const t = F.map.t; sfx('stair'); await go(() => toRoom(t, o.n)); if (o.to === 'school') showBanner(SCHOOL, 'Highgarde'); save(); }
+async function enterHouse(o) { const t = F.map.t; sfx('stair'); await go(() => toRoom(t, o.n)); if (o.to === 'school') showBanner('The Great Hall', SCHOOL); save(); }
 async function leaveHouse() { const m = F.map, o = m.room; sfx('stair'); await go(() => { F.map = m.town; putP(o.x, o.y + 1, 'down'); }); save(); }
 async function serve(o) {
   const m = F.map, t = m.t, c = m.objs.find(q => q.k === 'npc' && q.serve === o.serve); if (c) c.dir = look8(P.px - c.px, P.py - c.py);

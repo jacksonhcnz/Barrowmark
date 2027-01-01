@@ -107,8 +107,8 @@ async function bindMenu(dev) {
 }
 // ---- town services ----
 async function shop(t, kind) {
-  const who = kind === 'shop' ? 'Smith' : 'Apothecary'; const stock = kind === 'shop' ? [t.tier - 1, t.tier].filter(i => i >= 1).flatMap(i => [...Object.keys(WN), ...Object.keys(AN)].map(k => k + i)) : ['potion', ...(t.tier > 1 ? ['hipotion'] : []), 'ether', 'remedy', 'feather', 'oil', 'tent', 'warp', ...(t.tier > 1 ? ['copper', 'boots', 'antivenom'] : []), ...(t.tier > 3 ? ['gaunt', 'moon', 'heart'] : []), ...(t.r === 'dune' || t.r === 'ash' ? ['emberc'] : []), ...(t.r === 'frost' ? ['frostc'] : [])];
-  await say(kind === 'shop' ? 'Good steel, fair price. Have a look.' : 'Potions, powders, and things best left corked.', who); const hd = panel(() => { win(168, 4, 84, 19); text(G.gold + ' gold', 242, 10, C.gold, 2); });
+  const who = kind === 'shop' ? t.isle ? 'Wandmaker' : 'Smith' : 'Apothecary'; const stock = kind === 'shop' ? [t.tier - 1, t.tier].filter(i => i >= 1).flatMap(i => (t.isle ? ['rod', 'staff', 'harp', 'robe'] : [...Object.keys(WN), ...Object.keys(AN)]).map(k => k + i)) : ['potion', ...(t.tier > 1 ? ['hipotion'] : []), 'ether', 'remedy', 'feather', 'oil', 'tent', 'warp', ...(t.tier > 1 ? ['copper', 'boots', 'antivenom'] : []), ...(t.tier > 3 ? ['gaunt', 'moon', 'heart'] : []), ...(t.r === 'dune' || t.r === 'ash' ? ['emberc'] : []), ...(t.r === 'frost' ? ['frostc'] : [])];
+  await say(kind === 'shop' ? t.isle ? 'Rods, staves and robes. If one of them hums at you, that one is yours.' : 'Good steel, fair price. Have a look.' : 'Potions, powders, and things best left corked.', who); const hd = panel(() => { win(168, 4, 84, 19); text(G.gold + ' gold', 242, 10, C.gold, 2); });
   for (; ;) {
     const m0 = new Menu({ x: 4, y: 4, w: 70, items: [{ t: 'Buy' }, { t: 'Sell' }, { t: 'Leave' }] }), a = await m0.pick(); m0.close(); if (a < 0 || a === 2) break; let sel = 0;
     for (; ;) {

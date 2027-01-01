@@ -168,7 +168,8 @@ const REG = {
 };
 const TOWNS = [
   { id: 'hearth', n: 'Hearthwick', x: .40, y: .56, r: 'vale', tier: 1, art: 't_vale', elder: 'Elder Maud' }, { id: 'salt', n: 'Saltmere', x: .20, y: .44, r: 'vale', tier: 2, art: 't_vale', elder: 'Harbourmaster Finn' }, { id: 'high', n: 'Highgarde', x: .60, y: .44, r: 'vale', tier: 2, art: 't_city', elder: 'Steward Aldis' },
-  { id: 'fen', n: 'Fenreach', x: .30, y: .81, r: 'mire', tier: 3, art: 't_mire', elder: 'Reedmother Una' }, { id: 'sun', n: 'Sunder Oasis', x: .74, y: .77, r: 'dune', tier: 4, art: 't_dune', elder: 'Caravaneer Idris' }, { id: 'frost', n: 'Frosthollow', x: .44, y: .16, r: 'frost', tier: 5, art: 't_frost', elder: 'Jarl Signe' }, { id: 'cind', n: 'Cinderwatch', x: .81, y: .27, r: 'ash', tier: 6, art: 't_ash', elder: 'Captain Roake' }];
+  { id: 'fen', n: 'Fenreach', x: .30, y: .81, r: 'mire', tier: 3, art: 't_mire', elder: 'Reedmother Una' }, { id: 'sun', n: 'Sunder Oasis', x: .74, y: .77, r: 'dune', tier: 4, art: 't_dune', elder: 'Caravaneer Idris' }, { id: 'frost', n: 'Frosthollow', x: .44, y: .16, r: 'frost', tier: 5, art: 't_frost', elder: 'Jarl Signe' }, { id: 'cind', n: 'Cinderwatch', x: .81, y: .27, r: 'ash', tier: 6, art: 't_ash', elder: 'Captain Roake' },
+  { id: 'lantern', n: 'The Lantern School', x: .655, y: .262, r: 'vale', tier: 3, art: 't_lantern', elder: 'Professor Thrupp', isle: 1 }]; // isle: put in after everything else, on an island in a lake
 const D = (id, n, k, r, lv, boss, art, pal, sk, q, o = {}) => ({ id, n, k, r, lv, boss, art, pal, sk, q, ...o });
 const DUN = [
   D('moss', 'Mossmouth Cave', 'c', 'vale', 1, 'Old Greymane', 'wolf', [[220, .1, .5], [220, .12, .7]], ['bite', 'howl'], 'Old Greymane, a wolf the size of a pony, has been taking sheep. It dens in Mossmouth Cave.', { fl: 1, rw: 'greyfang', near: 'hearth', dist: [7, 14] }),
