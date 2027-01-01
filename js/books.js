@@ -100,8 +100,8 @@ async function dig(q) {
   q.s = 'done'; G.done++; const gold = earn(T_.gold); G.gold += gold; give(T_.item, T_.n2 || 1); sfx('chest'); await say(`${T_.say}\nFound ${gold} gold and ${T_.n2 ? T_.n2 + ' ' + many(IT[T_.item].n) : IT[T_.item].n}. ${itemDesc(T_.item)}`); if (G.track === q.id) autoTrack(); save();
 }
 async function library() {
-  const L = Object.keys(BOOKS).filter(b => shelf()[b]), all = Object.keys(BOOKS).length; if (!L.length) { await say('You have not read any books yet. Look for them in towns, caves and ruins. Some are a long way in.'); return; }
-  const where = b => { const a = BOOKS[b].at; return Array.isArray(a) ? dun(a[0]).n : townOf(a).n; }; let sel = 0, b = L[0]; const p = panel(() => { win(4, 4, 248, 216); text(`${L.length} of ${all} read`, 240, 10, C.dim, 2); g.fillStyle = '#ffffff30'; g.fillRect(12, 186, 232, 1); text(BOOKS[b].by, 14, 193, C.dim); text('Found in ' + where(b), 14, 205, C.blu); });
+  const L = Object.keys(BOOKS).filter(b => shelf()[b]); if (!L.length) { await say('You have not read any books yet. Look for them in towns, caves and ruins. Some are a long way in.'); return; }
+  const where = b => { const a = BOOKS[b].at; return Array.isArray(a) ? dun(a[0]).n : townOf(a).n; }; let sel = 0, b = L[0]; const p = panel(() => { win(4, 4, 248, 216); text(`${L.length} read`, 240, 10, C.dim, 2); g.fillStyle = '#ffffff30'; g.fillRect(12, 186, 232, 1); text(BOOKS[b].by, 14, 193, C.dim); text('Found in ' + where(b), 14, 205, C.blu); });
   for (; ;) { const m = new Menu({ x: 4, y: 4, w: 246, noBox: 1, rows: 13, title: 'Library', sel, items: L.map(k => ({ t: BOOKS[k].n, r: BOOKS[k].map || BOOKS[k].half ? 'Map' : BOOKS[k].q ? 'Quest' : '' })), onSel: i => b = L[i] }), i = await m.pick(); m.close(); if (i < 0) break; sel = i; await openBook(L[i]); } p.close();
 }
 // ---- putting them in the world ----
