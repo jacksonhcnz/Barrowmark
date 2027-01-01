@@ -162,7 +162,8 @@ const jtr = () => { const S = fst(); return S.jtr || (S.jtr = {}); };
 // a master is found once spoken to (older saves: once their trial has begun); until then the journal leaves their page blank
 const jobMet = j => !!((fst().jm || {})[j] || jtr()[j] || jobQ(j));
 const jobQ = j => G.quests.find(q => q.k === 'job' && q.job === j && q.s !== 'done');
-const trialOpen = j => G.main > 0 && roster().some(c => jobOpen(c, j)), trialHero = j => G.party.find(c => c.job === j && jobLv(c) >= 2);
+const TRIAL_LV = 10; // the job level a master asks for
+const trialOpen = j => G.main > 0 && roster().some(c => jobOpen(c, j)), trialHero = j => G.party.find(c => c.job === j && jobLv(c) >= TRIAL_LV);
 function trialMark(j) { if (!trialOpen(j) || (jtr()[j] || 0) > 3) return ''; const q = jobQ(j); return q ? (q.s === 'ready' ? '!' : '') : trialHero(j) ? '!' : ''; }
 // progress: 0 not begun, 1 hunt finished, 2 lair finished (armour), 3 is unused by the save, 4 duel won (weapon)
 async function trialTalk(j) {
@@ -172,7 +173,7 @@ async function trialTalk(j) {
   const st = J_[j] || 0; if (st === 4) return tell({ Knight: 'Still standing? Good.', Brawler: 'Elbows in. There you go.', Thief: 'I have counted my spoons. Well done.' }[j] || 'I have nothing left to teach you. It is a nice feeling.');
   const q = jobQ(j); if (q && q.s !== 'ready') return tell(q.mon ? `${q.have} of ${q.need} so far. ${REG[q.reg].n}. I can wait.` : `${dun(q.dun).n}. Take your time, and take a light.`);
   if (q) { q.s = 'done'; const n = J_[j] = st + 1; await tell(T.say[n]); if (n === 2) { give(T.a); sfx('chest'); await say(`Received ${IT[T.a].n}. ${IT[T.a].d}\nOnly a ${j} can use it, and it grows stronger as you do.`); offer(T.a); } await facPay(q); if (G.track === q.id) autoTrack(); save(); }
-  const s = J_[j] || 0; if (!trialHero(j)) return tell(`Bring me a ${j} who has reached job level 2, and we can ${s ? 'go on' : 'begin'}.`);
+  const s = J_[j] || 0; if (!trialHero(j)) return tell(`Bring me a ${j} who has reached job level ${TRIAL_LV}, and we can ${s ? 'go on' : 'begin'}.`);
   if (s < 2) {
     if (s === 0 || !q) await tell(T.say[s]); const d = dun(T.dun), h = T.hunt; if (await ask(s ? `${d.n}, level ${d.lv}.` : `Defeat ${h[2]} ${many(MON[h[0]].n)} in ${REG[h[1]].n}.`, ['I will do it', 'Not now'], T.n) !== 0) return save();
     const z = s ? d.lv : Math.max(REG[h[1]].lv, 3), done = s && G.clear[d.id], b = { id: `j_${j}_${s}`, k: 'job', job: j, rep: T.n, town: T.town, gold: earn(60 + z * 40), xp: Math.round(need(z) * .6), item: z < 12 ? 'ether' : 'hipotion', txt: T.say[s].split('. ').slice(-2).join('. '), s: done ? 'ready' : 'on' };
@@ -184,7 +185,7 @@ async function trialTalk(j) {
   music('town'); await fadeIn(300); J_[j] = 4; await tell(T.say[3]); give(T.w); sfx('chest'); await say(`Received ${IT[T.w].n}. ${IT[T.w].d}\nOnly a ${j} can use it, and it grows stronger as you do.`); offer(T.w); save();
 }
 function offer(id) { const c = G.party.find(c => canEq(c, id)); if (c) { equip(c, IT[id].k, id); sfx('buff'); toast(`${c.n} equips ${IT[id].n}`, C.gold); } }
-function trialLog(j) { const T = TRIAL[j], s = jtr()[j] || 0, q = jobQ(j), d = dun(T.dun); return s === 4 ? `Complete. You earned ${IT[T.a].n} and ${IT[T.w].n}, which only a ${j} can use.` : `${T.n} teaches ${masterAt(T)}. ` + (q ? qGoal(q) : !roster().some(c => jobOpen(c, j)) ? `Nobody with you has learned the ${j} job yet.` : s === 0 ? `Bring a ${j} of job level 2 to begin. First a hunt, then a lair, then a duel.` : s === 1 ? `The hunt is done. Next is ${d.n}, level ${d.lv}.` : `You earned ${IT[T.a].n}. Only the duel is left.`); }
+function trialLog(j) { const T = TRIAL[j], s = jtr()[j] || 0, q = jobQ(j), d = dun(T.dun); return s === 4 ? `Complete. You earned ${IT[T.a].n} and ${IT[T.w].n}, which only a ${j} can use.` : `${T.n} teaches ${masterAt(T)}. ` + (q ? qGoal(q) : !roster().some(c => jobOpen(c, j)) ? `Nobody with you has learned the ${j} job yet.` : s === 0 ? `Bring a ${j} of job level ${TRIAL_LV} to begin. First a hunt, then a lair, then a duel.` : s === 1 ? `The hunt is done. Next is ${d.n}, level ${d.lv}.` : `You earned ${IT[T.a].n}. Only the duel is left.`); }
 async function trialMenu() {
   const K = Object.keys(TRIAL).filter(jobMet); if (!K.length) return say('You have not found anybody to teach you yet. Look in every town, indoors as well as out.'); let j = K[0]; const p = panel(() => { win(4, 4, 248, 216); g.fillStyle = '#ffffff30'; g.fillRect(12, 144, 232, 1); const T = TRIAL[j]; text(T.n, 14, 151, C.gold); g.drawImage(hero(T.look, LOOKS[(now / 700 | 0) % 8] + '0'), 214, 141); wrap(trialLog(j), 196).slice(0, 5).forEach((s, i) => text(s, 14, 164 + i * 11)); });
   const m = new Menu({ x: 4, y: 4, w: 246, noBox: 1, rows: 10, title: 'Job trials', items: K.map(k => { const s = jtr()[k] || 0; return { t: k, r: s === 4 ? 'Mastered' : s || jobQ(k) ? 'Under way' : 'Not begun', rc: s === 4 ? C.grn : C.dim }; }), onSel: i => j = K[i] }); while (await m.pick() >= 0) m.key('down'); m.close(); p.close();

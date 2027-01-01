@@ -35,11 +35,11 @@ Creature sizes are in `SIZE` in `js/art.js`, as a multiple of a person's height.
 
 Every building in town can be entered. Rooms are in `js/rooms.js`: `buildRoom` lays out each kind, `FURN` holds the furniture as lists of boxes that both views draw, and `HOMELINES` is what people at home say. Inside a room `F.mode` is still `town` and `F.map.room` is the door you came through.
 
-Jobs are in `JOBS` in `js/data.js`. Each one except Freelancer needs two things: its book has been read by the party (`job` in `BOOKS`), and the person has the job levels in `req`. The five base jobs need Freelancer 5 and also a visit to Elder Maud, see `taught` in `js/menus.js`. Companions keep the job they arrive with. The job screen lists only jobs that are open or named by a book that has been read (`job` in `BOOKS`), see `jobList` in `js/battle.js`.
+Jobs are in `JOBS` in `js/data.js`. Each one except Freelancer needs two things: its book has been read by the party (`job` in `BOOKS`), and the person has the job levels in `req`. The five base jobs need Freelancer 10 and also a visit to Elder Maud, see `taught` in `js/menus.js`. Companions keep the job they arrive with. Job levels go up to 50 (`jpFor` is the curve), the five lessons of a job come at levels 1, 5, 10, 18 and 25 (`SKILL_AT`), and every level adds a quarter of a percent to health, attack and magic while in that job. The job screen lists only jobs that are open or named by a book that has been read (`job` in `BOOKS`), see `jobList` in `js/battle.js`.
 
 Job masters are in `TRIAL`: ten in `js/factions.js` and the later twelve in `js/school.js`, which also builds the Lantern School, a small town on a lake island with its own map (`buildIsle`), where the Magus, Red Mage, Summoner, Time Mage and Starcaller masters teach. A master with `room` is indoors. Until somebody has earned or read about a job, its master will not say what they teach.
 
-Elder Maud's second quest, "A Trade of Your Own" (`startLearn`, `learnLook` and `teach` in `js/menus.js`), asks the hero to reach Freelancer level 5 and pays with the four books marked `gift` in `BOOKS`, which are not on any shelf.
+Elder Maud's second quest, "A Trade of Your Own" (`startLearn`, `learnLook` and `teach` in `js/menus.js`), asks the hero to reach Freelancer level 10 and pays with the four books marked `gift` in `BOOKS`, which are not on any shelf.
 
 Books are kept on shelves indoors, on altars in churches and tombs, in bookcases in other ruins and in caves where people have set something up (`LIVED`), and in natural caves in chests (job books) or on tables (`ALTAR` in `js/books.js`). One that can be read glints until it has been read, unless it is in a chest.
 
