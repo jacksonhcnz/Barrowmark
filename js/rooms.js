@@ -83,7 +83,7 @@ function flatFire(L, cx, cy) { const m = F.map; for (const [s, d, x, y] of m.fla
 const doorOf = (m, n) => m.objs.find(o => o.k === 'door' && o.n === n);
 function toRoom(t, n, at) { if (!F.map || F.map.t !== t || F.map.room) toTown(t); const tm = F.map, m = buildRoom(t, doorOf(tm, n)); m.town = tm; F.map = m; F.mode = 'town'; at && !blocked(Math.round(at.x), Math.round(at.y)) ? putP(at.x, at.y, at.dir) : putP(m.sx, m.sy, 'up'); }
 async function enterHouse(o) { const t = F.map.t; sfx('stair'); await go(() => toRoom(t, o.n)); if (o.to === 'school') showBanner('The Great Hall', SCHOOL); save(); }
-async function leaveHouse() { const m = F.map, o = m.room; sfx('stair'); await go(() => { F.map = m.town; putP(o.x, o.y + 1, 'down'); }); save(); }
+async function leaveHouse() { const m = F.map, o = m.room; sfx('stair'); await go(() => { F.map = m.town; putP(o.x + (o.w === 2 ? .5 : 0), o.y + 1, 'down'); }); save(); }
 async function serve(o) {
   const m = F.map, t = m.t, c = m.objs.find(q => q.k === 'npc' && q.serve === o.serve); if (c) c.dir = look8(P.px - c.px, P.py - c.py);
   if (o.serve === 'inn') { await inn(t); seat(m); } else if (o.serve === 'hall') await hall(t); else await shop(t, o.serve); if (c) c.dir = 'down';
