@@ -53,7 +53,6 @@ async function bossFight(o) {
   if (r === 'lose') return defeat(); G.clear[d.id] = 1; F.map.objs = F.map.objs.filter(q => q !== o && q.k !== 'foe'); F.map.objs.push({ k: 'warp', x: 23, y: 4, solid: 1 }); await fadeIn(300); music(d.k === 'c' ? 'cave' : 'ruin'); sfx('chest'); give(d.rw); await say(`${d.n} is clear!\nFound ${IT[d.rw].n}. ${itemDesc(d.rw)}`); await cleared(d); save();
 }
 async function cleared(d) {
-  if (d.job && !G.jobs.includes(d.job)) { G.jobs.push(d.job); sfx('level'); await say(`A job stone lies in the dust. The ${d.job} job is now open to everyone!\n${JOBS[d.job].d}`); }
   const q = G.quests.find(q => q.id === 'd_' + d.id && q.s === 'on'); if (q) { q.s = 'ready'; G.track = q.id; toast(`Return to ${townOf(q.town).n}`, C.gold); sfx('quest'); } else if (!d.main) { addQuest(dunQuest(d, 'ready'), 1); toast(`${townOf(d.near).n} will pay for this`, C.gold); if (!G.track) G.track = 'd_' + d.id; } facCleared(d);
   if (d.id === 'weep') { if (G.main < 2) { G.main = 2; setMain('m1b', 'The Knocking', 'Tell Elder Maud what you found.', { town: 'hearth', txt: 'The Warden\'s last words: the star is listening.' }); } }
   if (d.crown) { const n = CROWNS.filter(c => G.clear[c]).length; await say(`The crown of ${d.boss} breaks in your hands. ${n} of 4.`); if (n === 4) { G.main = Math.max(G.main, 5); G.marks.throne = 1; setMain('m4', 'The Hollow Throne', 'Enter the Hollow Throne and end the Star.', { dun: 'throne', txt: 'Steward Aldis may have something for you in Highgarde before the end.' }); } else if (G.main === 4) { const q = mainQ(); q.dun = CROWNS.find(c => !G.clear[c]); q.goal = `Break the four crowns: ${n} of 4 done.`; if (!G.quests.some(q => q.id === G.track && q.s !== 'done')) G.track = q.id; } }
@@ -184,8 +183,7 @@ async function titleScreen() {
   let redo = true, pick; while (redo) { redo = false; const has = !!bestSave; inf = has ? saveInfo(bestSave) : null; const m = new Menu({ x: 84, y: has ? 166 : 178, w: 88, items: [...(has ? [{ t: 'Continue' }] : []), { t: 'New game' }, { t: 'Settings' }] }); let rf = false; titleRefresh = () => { rf = true; m.done(-1); }; const i = await m.pick(); titleRefresh = null; m.close(); if (i < 0) { redo = true; continue; } pick = m.items[i].t; if (pick === 'Settings') { await settingsMenu(); redo = true; } else if (pick === 'New game' && has) { if (await ask('Start again? Your saved journey will be replaced.', ['Keep it', 'Start again']) !== 1) redo = true; } }
   await fadeOut(500); popUI(bg); if (pick === 'Continue') { try { load(unpack(bestSave)); await fadeIn(400); return; } catch (e) { console.error(e); } } await intro();
 }
-function load(o) { G = o; for (const d of DUN) if (d.job && G.clear[d.id] && !G.jobs.includes(d.job)) G.jobs.push(d.job); // a stone taken before its job changed
-  if (!G.jobs.includes('Freelancer')) G.jobs.unshift('Freelancer'); // older saves keep the base jobs open to everyone, as they were
+function load(o) { G = o; G.jobs = ['Freelancer']; // older saves opened jobs from stones; whatever somebody has trained in stays theirs
   for (const q of G.quests) if (q.k === 'job') { q.town = TRIAL[q.job].town; q.rep = TRIAL[q.job].n; } else if (q.k === 'fac') q.town = FACT[q.fac].town; // some people have moved or changed their name since older saves
   const l = G.loc; if (l.mode === 'town' && l.room != null) toRoom(townOf(l.id), l.room, l); else if (l.mode === 'town') toTown(townOf(l.id), l); else if (l.mode === 'dun') { toDun(dun(l.id), l.floor, l); F.wx = l.wx; F.wy = l.wy; } else toWorld(l.x, l.y); }
 async function intro() {
