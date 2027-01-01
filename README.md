@@ -23,11 +23,11 @@ Any inn has a Change party screen (`partyMenu` in `js/menus.js`). `G.party` is w
 Equipment is drawn on the characters (`heroSprite` and `carry` in `js/people.js`): weapon shape by type, metal by tier (`TIERC`), own colours for named weapons (`UNIQC`), and a detail for every charm.
 
 Factions, oaths, the throne-door duel, endings and the journal are in `js/factions.js` (`FACT` holds all their text). Journal entries are derived from progress, not stored, so old saves get a full journal.
-Books, treasure maps and the journal's library are in `js/books.js`: add an entry to `BOOKS` to put a new one in a town or on a dungeon floor, and to `TREASURE` for somewhere to dig.
+Books, treasure maps and the journal's library are in `js/books.js`: add an entry to `BOOKS` to put a new one in a town (say which building in `BOOKIN`) or on a dungeon floor, and to `TREASURE` for somewhere to dig.
 
 Job trials (masters, unique job gear that scales with party level) are in the same file under `TRIAL` and `relic`.
 
-A new game asks for a name (`nameEntry`) and starts with one person. Bram, Sorrel and Odo wait in Hearthwick, Saltmere and Highgarde and can be recruited (`MATES`), all in `js/factions.js`. Look people up with `kid(c)`, not by their name, since the player chooses it. Foes are gentler for small parties (`FEWHP`, `FEWATK` in `js/battle.js`).
+A new game asks for a name (`nameEntry`) and a first job (`jobEntry`; `FIRSTJOBS` in `js/data.js` are open from the start), and starts with one person. Bram, Sorrel and Odo wait in Hearthwick, Saltmere and Highgarde and can be recruited (`MATES`), all in `js/factions.js`. Look people up with `kid(c)`, not by their name, since the player chooses it. Foes are gentler for small parties (`FEWHP`, `FEWATK` in `js/battle.js`).
 
 Companion stories, the play clock and the completion count are in `js/bonds.js`. Each of the three companions has three chapters in `BOND`; `need` lists what unlocks one (minutes together, nights rested, foes beaten, towns visited, books read). `G.play` counts everything except the title screen. `progress` lists what goes into the completion percentage and how much each part weighs.
 

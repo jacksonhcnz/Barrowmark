@@ -7,6 +7,8 @@ const RK = ['vale', 'mire', 'dune', 'frost', 'ash'], RT = { vale: T.GRASS, mire:
 const wi = (x, y) => y * N + x, inW = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
 const wSolid = (x, y) => { if (!inW(x, y)) return true; const i = wi(x, y); return w.t[i] < 2 || w.o[i] === 2; };
 const START = { x: 0, y: 0 };
+// a town on the world map is three tiles wide and two deep, and every one of them leads in
+const poiAt = (x, y) => w.at[wi(x, y)] || w.poi.find(p => p.k === 'town' && Math.abs(p.x - x) < 2 && (p.y === y || p.y - 1 === y));
 function genWorld() {
   const seeds = [[.4, .54, 0], [.6, .44, 0], [.22, .42, 0], [.3, .82, 1], [.18, .72, 1], [.76, .78, 2], [.62, .84, 2], [.42, .14, 3], [.24, .18, 3], [.84, .26, 4], [.86, .42, 4]], rg = mkRng(SEED);
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
@@ -89,7 +91,7 @@ function buildTown(t) {
   for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) { const e = x < 2 || x > m.w - 3 || y < 2, b = y > m.h - 2 && (x < 13 || x > 16); if ((e || b) && !path[y * m.w + x]) { solid({ vale: 'oak', mire: 'dead', dune: 'palm', frost: 'pine', ash: 'dead' }[reg] + rg.i(3), x, y); } else if (!m.g[y * m.w + x] && !path[y * m.w + x] && rg() > .93) { if (reg === 'vale' || reg === 'dune') m.props.push(['flower', x + .5, y + .8]), put.push([y, () => drawP('flower', x * S + 8, y * S + 14, k)]); } }
   put.sort((a, b) => a[0] - b[0]).forEach(p => p[1]()); const ls = [...LINES[reg]]; for (const [x, y] of [[10, 10], [19, 12], [12, 17], [24, 18], [8, 18]]) m.objs.push({ k: 'npc', x, y, px: x * S, py: y * S, solid: 1, sp: rg.i(6), dir: 'down', line: ls.splice(rg.i(ls.length), 1)[0] || LINES[reg][0], tm: rg() * 2000, hx: x, hy: y, rumor: x === 19 });
   const spots = [[17, 15], [12, 14], [18, 17], [11, 12], [20, 9], [10, 16]], place = o => { const i = spots.findIndex(([x, y]) => !m.g[y * m.w + x] && !m.objs.some(q => q.x === x && q.y === y)), [x, y] = spots.splice(i, 1)[0]; m.objs.push({ k: 'npc', x, y, px: x * S, py: y * S, solid: 1, dir: 'down', tm: Infinity, hx: x, hy: y, ...o }); };
-  for (const f in FACT) if (FACT[f].town === t.id) place({ fac: f, sp: FACT[f].sp }); for (const id in MATES) if (MATES[id].town === t.id && G && !roster().some(c => kid(c) === id)) place({ mate: id, sp: 0 }); for (const j in TRIAL) if (TRIAL[j].town === t.id) place({ job: j, sp: 0 }); townBooks(m, t);
+  for (const f in FACT) if (FACT[f].town === t.id) place({ fac: f, sp: FACT[f].sp }); for (const id in MATES) if (MATES[id].town === t.id && G && !roster().some(c => kid(c) === id)) place({ mate: id, sp: 0 }); for (const j in TRIAL) if (TRIAL[j].town === t.id) place({ job: j, sp: 0 });
   return m;
 }
 

@@ -206,12 +206,20 @@ async function mateTalk(o) {
 const restOne = c => { const s = stats(c); c.hp = s.mhp; c.mp = s.mmp; };
 // endings close on whoever actually came along
 const lastLine = s => { if (s[0] !== '@') return s; const R_ = roster(), has = id => R_.some(c => kid(c) === id); return [`${(R_.find(c => kid(c) === 'Wren') || R_[0]).n} kept the sword.`, has('Bram') && 'Bram kept the appetite.', has('Sorrel') && 'Sorrel kept the notes.', has('Odo') && s.slice(1)].filter(Boolean).join(' '); };
-async function nameEntry() {
-  fadeA = 0; let nm = '', typed = false; const MAX = 8, put = ch => { if (nm.length < MAX) nm += nm ? ch.toLowerCase() : ch.toUpperCase(); else sfx('no'); }, look = mkMate('Wren');
+async function nameEntry(nm = '') {
+  fadeA = 0; let typed = false; const MAX = 8, put = ch => { if (nm.length < MAX) nm += nm ? ch.toLowerCase() : ch.toUpperCase(); else sfx('no'); }, look = mkMate('Wren');
   const p = panel(() => { g.fillStyle = '#0a0820'; g.fillRect(-OX, 0, W, H); win(36, 14, 184, 48); g.drawImage(hero(look, LOOKS[(now / 500 | 0) % 8] + '0'), 44, 9); text('What is your name?', 82, 22, C.gold); text(nm || 'Wren', 82, 40, nm ? C.w : C.dim); if (now % 700 < 400) { g.fillStyle = '#fff'; g.fillRect(83 + (nm ? tw(nm) : -3), 48, 5, 1); } text(device === 'key' ? 'Type a name, then press Enter' : `${btn('cancel')} deletes, ${btn('menu')} finishes`, 128, 206, C.dim, 1); });
-  const m = new Menu({ x: 36, y: 66, w: 184, cols: 7, lh: 18, items: [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ\'-', 'Del', 'Done'].map(t => ({ t })) }); m.onMenu = () => m.done(29);
+  const m = new Menu({ x: 36, y: 66, w: 184, cols: 7, lh: 18, sel: nm ? 29 : 0, items: [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ\'-', 'Del', 'Done'].map(t => ({ t })) }); m.onMenu = () => m.done(29);
   typing = k => { if (/^[a-zA-Z'-]$/.test(k)) { put(k); typed = true; return true; } if (k === 'Backspace') { nm = nm.slice(0, -1); return true; } if (k === 'Enter' && (typed || !nm)) { m.done(29); return true; } return /^[^A-Z]$/.test(k) && k !== ' '; };
   while (true) { const i = await m.pick(), t = i < 0 ? 'Del' : m.items[i].t; if (t === 'Done') break; typed = false; if (t === 'Del') nm = nm.slice(0, -1); else put(t); }
   typing = null; m.close(); p.close(); return nm.replace(/^[-']+$/, '') || 'Wren';
+}
+// choosing the first job: all ten are shown, the ones in stones with where to find them
+async function jobEntry(name) {
+  let cur = 0; const js = Object.keys(JOBS), me = {}, who = j => me[j] || (me[j] = { ...mkMate('Wren', name, j) }), open = j => FIRSTJOBS.includes(j);
+  const p = panel(() => { const j = js[cur], d = DUN.find(d => d.job === j); g.fillStyle = '#0a0820'; g.fillRect(-OX, 0, W, H); jobCard(who(j), j); win(4, 168, 248, 48); text(open(j) ? `${name} the ${j}` : 'Not open yet', 14, 176, open(j) ? C.gold : C.red); wrap(open(j) ? 'Open from the start. You can change job at any time from the menu.' : `Beat the boss of the ${d.n} (level ${d.lv}).`, 228).slice(0, 2).forEach((s, i) => text(s, 14, 189 + i * 11)); });
+  const m = new Menu({ x: 4, y: 4, w: 90, h: 160, lh: 14, rows: 10, noBox: 1, items: js.map(j => ({ t: j, c: open(j) ? C.w : C.dim })), onSel: i => cur = i }); let j = null;
+  for (;;) { const i = await m.pick(); if (i < 0) break; if (!open(js[i])) { sfx('no'); continue; } if (await ask(`Begin as a ${js[i]}?`, ['Yes', 'No']) === 0) { j = js[i]; break; } }
+  m.close(); p.close(); return j;
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden && G && F.mode !== 'title' && !B) save(); });

@@ -60,7 +60,7 @@ function buildRoom(t, door) {
     else if (v === 1) { put(FURN.hearth(1, 2), FURN.window(3.4), FURN.shelf(5, 2, 1, 'book', ti), FURN.bed(7, 2, c), FURN.bed(6, 2, c), FURN.table(5, 6), FURN.stool(7, 6), FURN.barrel(1, 7), FURN.rug(1.3, 3.6, 3, 1.8, c), FURN.on(5.3, .73, 6.3, [[.1, LINEN, .3, .05], [.8, ...mug], [1.1, BRASS, .12, .2]])); res(3, 5); }
     else { put(FURN.shelf(1, 2, 2, 'mug', ti), FURN.window(3.1), FURN.window(4.9), FURN.bed(7, 2, c), FURN.table(3, 4, 3), FURN.stool(2, 4), FURN.candles(1, 7), FURN.crate(7, 6), FURN.plant(7, 7), FURN.rug(2.4, 3.6, 4.2, 2, c), FURN.on(3.4, .73, 4.3, [[0, ...mug], [.8, LINEN, .36, .05], [1.7, R(44, .7, .6), .26, .12]])); res(5, 6); }
   }
-  for (const p of P_) if (p.f) { const [x, y, a, b] = p.f; for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) m.g[(y + j) * w_ + x + i] = 1; } m.furn = P_;
+  for (const p of P_) if (p.f) { const [x, y, a, b] = p.f; for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) m.g[(y + j) * w_ + x + i] = 1; } m.furn = P_; roomBooks(m);
   m.fires = P_.filter(p => p.fire).map(p => p.fire); m.candles = P_.filter(p => p.candle).map(p => p.candle); m.glows = P_.filter(p => p.glow).map(p => p.glow); m.lamps = []; m.c = flatRoom(m); return m;
 }
 // people waiting at the inn really are at the inn

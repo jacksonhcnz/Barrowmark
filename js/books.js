@@ -90,8 +90,9 @@ async function library() {
 }
 // ---- putting them in the world ----
 function placeTreasure(reach) { const rg = mkRng(SEED + 77); for (const id in TREASURE) { const T_ = TREASURE[id], t = townOf(T_.near); for (let n = 0; n < 9000; n++) { const a = rg() * 6.283, z = lerp(T_.d[0], T_.d[1] + (n > 6000 ? 14 : 0), rg()), x = Math.round(t.wx + Math.cos(a) * z), y = Math.round(t.wy + Math.sin(a) * z), i = inW(x, y) && wi(x, y); if (i === false || reach[i] < 0 || w.o[i] || w.t[i] < 3 || w.t[i] >= 8 || RK[w.r[i]] !== t.r || !w.poi.every(p => Math.hypot(p.x - x, p.y - y) >= 4)) continue; T_.wx = x; T_.wy = y; break; } if (T_.wx === undefined) console.warn('no place for', id); } }
-const TOWNSPOT = [[9, 14], [20, 21]];
-function townBooks(m, t) { bookAt(t.id).forEach((id, i) => { const [x, y] = TOWNSPOT[i]; m.objs.push({ k: 'book', x, y, solid: 1, id, art: 'lectern' }); }); }
+// town books are kept indoors: which building each is in (home is the cottage by the gate), and where the stand goes in that room
+const BOOKIN = { lore: 'hall', fox: 'home', tides: 'hall', daybook: 'inn', crowns: 'hall', masters: 'inn', reeds: 'inn', register: 'hall', lance: 'shop', caravan: 'inn', icekeep: 'hall', saga: 'inn', blade: 'shop', muster: 'hall' }, BOOKSPOT = { hall: [3, 4], inn: [3, 8], shop: [7, 7], home: [1, 5] };
+function roomBooks(m) { const k = m.room.to; if (k === 'home' && m.room.n !== 5) return; for (const id of bookAt(m.t.id)) if (BOOKIN[id] === k) { const [x, y] = BOOKSPOT[k]; m.objs.push({ k: 'book', x, y, solid: 1, id, art: 'lectern' }); } }
 function dunBooks(m, d, floor) { // against a north wall, close to the way in, never where it would cut a passage
   for (const id of bookAt(d.id, floor)) {
     const walk = (bx, by) => { const s = new Uint8Array(m.w * m.h), q = [m.sy * m.w + m.sx]; s[q[0]] = 1; for (let h = 0; h < q.length; h++) for (const o of [1, -1, m.w, -m.w]) { const k = q[h] + o; if (s[k] || m.g[k] || k === by * m.w + bx) continue; const ob = m.objs.find(p => p.solid && p.k !== 'gate' && p.y * m.w + p.x === k); s[k] = ob ? 2 : 1; if (!ob) q.push(k); } return s; }, cnt = s => s.reduce((a, v) => a + (v ? 1 : 0), 0), base = walk(-1, -1), full = cnt(base), L = [];

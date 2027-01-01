@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '2.3'; // shown on the title screen; android/build.sh checks that the app has the same number
+const VERSION = '2.4'; // shown on the title screen; android/build.sh checks that the app has the same number
 // ---------- Data: skills, jobs, gear, monsters, places, story ----------
 // t: e1 one enemy, ea all enemies, p1 one ally, pa all allies, me self, dead fallen ally
 // k: phys (p = multiplier), mag, heal, st (status), and a few special kinds
@@ -65,6 +65,7 @@ const JOBS = {
   Summoner: { grp: 'Summon', s: [.65, .95, .85, 1.45], w: ['rod', 'staff'], a: 'robe', lv: [['wolfsp'], ['stonewd'], ['*deep'], ['stag'], ['hawk']], d: 'Calls old spirits to fight.' },
   Runeblade: { grp: 'Runes', s: [1.25, 1.1, 1.1, 1.1], w: ['sword'], a: 'heavy', lv: [['flamerune', 'frostrune'], ['stormrune'], ['*sguard'], ['siphon'], ['starsever']], d: 'Blade and spell as one.' }
 };
+const FIRSTJOBS = ['Knight', 'Brawler', 'Thief', 'Cleric', 'Magus']; // open from the start; the rest are in stones, see `job` in DUN
 const JP_NEED = [0, 12, 34, 70, 125]; // total job points for job levels 1 to 5
 const HEROES = [['Wren', 'Knight', [1.05, 1, 1.05, .95]], ['Bram', 'Brawler', [1.1, .9, 1.1, .85]], ['Sorrel', 'Magus', [.9, 1.05, .9, 1.15]], ['Odo', 'Cleric', [.95, 1, 1, 1.1]]];
 
