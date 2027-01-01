@@ -114,7 +114,8 @@ function progress() {
 const percent = () => { const L = progress().filter(l => l[2] > 0); return Math.floor(L.reduce((a, l) => a + l[3] * Math.min(1, l[1] / l[2]), 0) / L.reduce((a, l) => a + l[3], 0) * 100 + 1e-9); };
 const played = () => G.play == null ? G.time || 0 : G.play;
 async function progressMenu() {
-  const L = progress(), pc = percent(), p = panel(() => { win(4, 4, 248, 216); text('Progress', 14, 13, C.gold); text(pc + '% complete', 242, 13, C.gold, 2); text('Time played', 14, 28, C.dim); text(minT(played()), 242, 28, C.w, 2);
+  const L = progress().filter(l => l[0] !== 'Job trials'), pc = percent(), // they count, but how many there are is a secret
+    p = panel(() => { win(4, 4, 248, 216); text('Progress', 14, 13, C.gold); text(pc + '% complete', 242, 13, C.gold, 2); text('Time played', 14, 28, C.dim); text(minT(played()), 242, 28, C.w, 2);
     L.forEach(([t, a, b], i) => { const y = 44 + i * 14, k = b ? Math.min(1, a / b) : 1, ok = k === 1; text(t, 14, y, ok ? C.grn : C.w); g.fillStyle = '#0c0a20'; g.fillRect(142, y + 1, 56, 6); g.fillStyle = ok ? '#8df08a' : '#ffd75e'; g.fillRect(143, y + 2, Math.round(54 * k), 4); text(!b ? 'Closed' : t === 'Map explored' ? Math.floor(k * 100) + '%' : `${a} of ${b}`, 242, y, ok ? C.grn : C.dim, 2); }); text(`${btn('cancel')} close`, 128, 203, C.dim, 1); });
   await new Promise(r => { const o = { key(a) { if (a === 'cancel' || a === 'ok' || a === 'menu') { sfx('back'); popUI(o); r(); } }, tap() { this.key('ok'); } }; UI.push(o); }); p.close();
 }
