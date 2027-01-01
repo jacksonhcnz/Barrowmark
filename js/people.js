@@ -6,6 +6,7 @@ const PW = 32, PH = 48, OUTL = [22, 14, 36], spriteCache = {};
 const BODY = { hw: 8, hh: 8, nk: 1, sw: 8, tor: 9, leg: 12, lw: 3, aw: 2, st: 4 };
 // job outfits: c cloth, t trim, p legs, b boots, robe, hat, hood
 const JOBLOOK = {
+  Freelancer: { c: R(36, .38, .6), t: R(4, .6, .46), p: R(212, .25, .36), b: R(24, .5, .3) },
   Knight: { c: R(214, .55, .42), t: STEEL, p: R(215, .2, .42), b: STEEL, hat: 'helm', x: STEEL, r: R(355, .7, .5) },
   Brawler: { c: R(28, .85, .5), t: R(0, .7, .4), p: R(40, .35, .7), b: R(20, .5, .3), hat: 'band', x: R(0, .75, .48) },
   Thief: { c: R(160, .45, .32), t: R(45, .6, .5), p: R(30, .3, .36), b: R(24, .5, .26), hat: 'band', x: R(140, .5, .4) },
@@ -15,7 +16,19 @@ const JOBLOOK = {
   Bard: { c: R(325, .5, .48), t: R(48, .8, .6), p: R(280, .3, .4), b: R(24, .5, .28), hat: 'cap', x: R(290, .5, .42), r: R(48, .85, .6) },
   Lancer: { c: R(262, .4, .42), t: R(190, .4, .6), p: R(262, .3, .34), b: R(262, .2, .5), hat: 'horn', x: R(262, .4, .46), z: R(44, .8, .52) },
   Summoner: { c: R(145, .5, .4), t: R(44, .8, .55), p: R(145, .5, .4), b: R(20, .5, .3), robe: 1, hat: 'crown', x: R(145, .5, .4), z: GOLD },
-  Runeblade: { c: R(190, .6, .36), t: R(0, .7, .5), p: R(40, .25, .72), b: R(190, .3, .3), hat: 'crown', x: R(0, .65, .46), z: R(190, .7, .6) }
+  Runeblade: { c: R(190, .6, .36), t: R(0, .7, .5), p: R(40, .25, .72), b: R(190, .3, .3), hat: 'crown', x: R(0, .65, .46), z: R(190, .7, .6) },
+  Reaver: { c: R(350, .6, .26), t: R(0, .75, .5), p: R(345, .2, .22), b: R(345, .15, .3), hat: 'horn', x: R(345, .3, .26), z: R(0, .85, .55) },
+  Paladin: { c: R(44, .25, .86), t: GOLD, p: R(215, .2, .6), b: STEEL, hat: 'helm', x: R(46, .6, .7), r: R(210, .7, .6) },
+  Monk: { c: R(24, .85, .5), t: R(44, .5, .8), p: R(36, .4, .74), b: R(24, .5, .34), hat: 'fillet', x: R(355, .65, .5), z: GOLD },
+  Ninja: { c: R(232, .25, .24), t: R(355, .7, .48), p: R(232, .2, .2), b: R(232, .15, .28), hood: R(232, .25, .24), hat: 'band', x: R(355, .7, .48), mask: R(232, .25, .3) },
+  Trickster: { c: R(280, .5, .46), t: R(75, .7, .52), p: R(75, .5, .42), b: R(280, .4, .34), hat: 'cap', x: R(75, .65, .46), r: R(280, .7, .62) },
+  'Red Mage': { c: R(356, .7, .46), t: R(44, .3, .88), p: R(356, .6, .36), b: R(20, .5, .28), robe: 1, hat: 'cap', x: R(356, .7, .42), r: R(0, 0, .94) },
+  Beastmaster: { c: R(30, .4, .36), t: R(38, .4, .68), p: R(90, .25, .34), b: R(28, .5, .26), hood: R(30, .3, .46), hat: 'horn', x: R(30, .35, .42), z: R(38, .4, .7) },
+  Dancer: { c: R(176, .6, .5), t: R(44, .85, .62), p: R(330, .55, .56), b: GOLD, hat: 'crown', x: R(330, .7, .6), z: R(44, .85, .6) },
+  Samurai: { c: R(222, .45, .3), t: R(44, .3, .84), p: R(220, .15, .5), b: R(28, .5, .3), hat: 'kasa', x: R(42, .5, .62) },
+  'Time Mage': { c: R(200, .45, .62), t: R(44, .8, .6), p: R(200, .45, .62), b: R(220, .4, .36), robe: 1, hat: 'mage', x: R(206, .5, .5), z: R(44, .85, .6) },
+  Kingsblade: { c: R(262, .5, .4), t: GOLD, p: R(44, .3, .8), b: GOLD, hat: 'crown', x: R(200, .8, .62), z: GOLD },
+  Starcaller: { c: R(246, .5, .26), t: R(190, .7, .72), p: R(246, .5, .26), b: R(246, .4, .3), robe: 1, hood: R(246, .5, .22), hat: 'fillet', x: R(190, .7, .7), z: R(50, .9, .8) }
 };
 const FOLK = [{ c: R(8, .5, .45), t: R(40, .4, .7), p: R(30, .3, .4) }, { c: R(200, .4, .45), t: R(40, .3, .8), p: R(220, .3, .3) }, { c: R(90, .35, .4), t: R(45, .5, .6), p: R(28, .4, .35) }, { c: R(300, .3, .45), t: R(45, .3, .8), p: R(300, .3, .45), robe: 1 }, { c: R(48, .6, .55), t: R(10, .5, .4), p: R(48, .6, .55), robe: 1 }, { c: STEEL, t: R(5, .6, .45), p: R(220, .1, .35), hat: 'helm', x: STEEL, r: R(5, .6, .45) }, { c: R(44, .7, .46), t: STEEL, p: R(215, .15, .32), hat: 'helm', x: R(215, .1, .5), r: R(44, .9, .6) }, { c: R(272, .5, .36), t: R(46, .85, .6), p: R(272, .5, .36), robe: 1, hat: 'crown', x: R(272, .4, .3), z: R(46, .9, .62) }, { c: R(8, .7, .4), t: R(36, .9, .6), p: R(8, .7, .4), robe: 1, hood: R(8, .6, .3), hat: 'fillet', x: R(30, .9, .55), z: R(46, .95, .7) }];
 // ---- worn equipment: each tier has its own metal, and named weapons have their own colours ----
@@ -45,6 +58,7 @@ function hat(f, L, v, x, y, w) {
   else if (L.hat === 'horn') { dome(4); const H = BONE; for (const [s, e] of v === 'S' ? [[1, m]] : [[-1, x], [1, r]]) for (const [a, b, i] of [[1, 1, 2], [2, 0, 3], [2, -1, 3], [3, -2, 4]]) f.dot(e + s * a, y + b, H, i); if (v !== 'B' && v !== 'U') f.rows(y + 1, v === 'S' ? [[x, x + 1], [x, x + 1]] : [[m - 1, m], [m - 1, m]], Z); }
   else if (L.hat === 'crown') { f.rows(y + 1, [[x, r], [x, r]], Z); for (let a = x; a <= r; a += 2) f.dot(a, y, Z, 4); if (v !== 'B' && v !== 'U') f.dot(v === 'S' ? x + 1 : m - (v === 'D' ? 2 : 1), y + 1, X, 4).dot(v === 'S' ? x + 1 : m - (v === 'D' ? 2 : 1), y, X, 3); }
   else if (L.hat === 'fillet') { f.rows(y + 2, [[x, r]], X); if (v !== 'B' && v !== 'U') f.dot(v === 'S' ? x + 1 : m - 1, y + 2, Z, 4); }
+  else if (L.hat === 'kasa') f.rows(y - 3, [[m - 1, m], [m - 3, m + 2], [m - 5, m + 4], [x - 2, r + 2], [x - 4, r + 4]], X);
   else if (L.hat === 'band') { f.rows(y + 2, [[x, r]], X); if (v === 'B') f.dot(m, y + 3, X).dot(m, y + 4, X, 2).dot(m - 1, y + 4, X); else f.dot(r + 1, y + 2, X, 2).dot(r + 2, y + 3, X, 3).dot(r + 2, y + 4, X, 2); }
 }
 function head(f, C, v, x, y) { // C: body, colours and look
@@ -57,6 +71,7 @@ function head(f, C, v, x, y) { // C: body, colours and look
   else if (v === 'U') { f.rows(y + 4, [[x, x + 1], [x, x + 1], [x + 1, x + 2]], sk); if (!hood) ear(x + 2); if (lng) f.rows(y + h - 1, [[x + 2, r], [x + 2, r], [x + 2, r], [x + 3, r], [x + 3, r - 1]], H); }
   else {
     const a = v === 'F' ? x + 1 : x, b = v === 'F' ? r - 1 : v === 'D' ? r - 2 : x + 3, e = y + 4; f.rows(y + 3, [[a + 1, b - 1], [a, b], [a, b], [a, b], [a + 1, b - (v === 'F' ? 1 : 0)]], sk, { soft: 1 });
+    if (L.mask) f.rows(y + 6, [[a, b], [a + 1, b - (v === 'F' ? 1 : 0)]], L.mask, { soft: 1 });
     const E = v === 'S' ? [x + 1] : v === 'D' ? [x + 1, x + 4] : [x + 2, r - 2]; for (const c of E) f.dot(c, e, INK).dot(c, e + 1, INK);
     if (v === 'S') f.dot(x - 1, y + 5, sk, 3);
     if (!hood) { if (v === 'F') { ear(x); ear(r); } else ear(v === 'S' ? x + 4 : r - 1); }

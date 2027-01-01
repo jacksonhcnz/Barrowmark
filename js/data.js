@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '2.4'; // shown on the title screen; android/build.sh checks that the app has the same number
+const VERSION = '2.5'; // shown on the title screen; android/build.sh checks that the app has the same number
 // ---------- Data: skills, jobs, gear, monsters, places, story ----------
 // t: e1 one enemy, ea all enemies, p1 one ally, pa all allies, me self, dead fallen ally
 // k: phys (p = multiplier), mag, heal, st (status), and a few special kinds
@@ -48,24 +48,84 @@ const SK = {
   hymn: { n: 'Hearth Hymn', t: 'pa', k: 'st', st: { regen: 5 }, mp: 3, fx: 'song', d: 'The whole party regains HP each turn.' },
   lullaby: { n: 'Lullaby', t: 'ea', k: 'st', st: { sleep: 3, slow: 3 }, acc: .7, mp: 4, fx: 'song', d: 'May sleep and slow all enemies.' },
   requiem: { n: 'Requiem', t: 'ea', k: 'mag', p: 1.35, el: 'holy', mp: 9, fx: 'song', d: 'Holy damage to all enemies.' },
+  // the Freelancer
+  haveago: { n: 'Have a Go', t: 'e1', k: 'phys', p: 1.35, mp: 2, fx: 'slash', d: 'Enthusiasm. 1.35x damage.' },
+  patchup: { n: 'Patch Up', t: 'p1', k: 'heal', pct: .3, mp: 4, fx: 'heal', field: 1, d: 'A bandage and some encouragement.' },
+  rummage: { n: 'Rummage', t: 'ea', k: 'phys', p: .9, mp: 5, fx: 'quake', d: 'Throw whatever is in the bag at everyone.' },
+  // mixed, advanced and master jobs
+  aegis: { n: 'Aegis', t: 'me', k: 'st', st: { guard: 1, regen: 3 }, fx: 'holy', d: 'Guard, draw attacks and regain HP.' },
+  smite: { n: 'Smite', t: 'e1', k: 'phys', p: 1.5, el: 'holy', mp: 4, fx: 'holy', d: 'A holy sword strike.' },
+  layhands: { n: 'Lay on Hands', t: 'p1', k: 'heal', pct: .5, cure: 1, mp: 9, fx: 'holy', field: 1, d: 'Restore half an ally\'s HP and cure them.' },
+  judgement: { n: 'Judgement', t: 'ea', k: 'phys', p: 1.5, el: 'holy', mp: 14, fx: 'holy', d: 'Holy steel for every enemy.' },
+  palm: { n: 'Open Palm', t: 'e1', k: 'phys', p: 1.25, spread: .2, mp: 3, fx: 'claw', d: 'Strike. Everyone heals from the damage.' },
+  breath: { n: 'Shared Breath', t: 'pa', k: 'heal', pct: .2, cure: 1, mp: 6, fx: 'heal', field: 1, d: 'A little HP for all. Cures ailments.' },
+  hundred: { n: 'Hundred Hands', t: 'er', k: 'phys', p: .6, hits: 5, mp: 9, fx: 'claw', d: 'Five blows at random enemies.' },
+  shuriken: { n: 'Shuriken', t: 'e1', k: 'phys', p: 1.2, sure: 1, fx: 'arrow', d: 'A throwing star. Never misses.' },
+  smoke: { n: 'Smoke', t: 'pa', k: 'st', st: { veil: 3 }, mp: 6, fx: 'dark', d: 'Enemies often miss the whole party.' },
+  shadow: { n: 'Shadow Cut', t: 'e1', k: 'phys', p: 1.05, hits: 2, crit: .15, mp: 7, fx: 'slash', d: 'Two cuts that are often critical.' },
+  dust: { n: 'Dust in the Eyes', t: 'ea', k: 'st', st: { blind: 4 }, acc: .8, mp: 3, fx: 'dark', d: 'May blind all enemies.' },
+  needle: { n: 'Needle', t: 'e1', k: 'phys', p: .8, st: { poison: 6, slow: 3 }, mp: 4, fx: 'arrow', d: 'May poison and slow an enemy.' },
+  punchline: { n: 'Punchline', t: 'e1', k: 'phys', p: 1.2, prey: 1, mp: 6, fx: 'slash', d: 'Double damage to an ailing enemy.' },
+  slapstick: { n: 'Slapstick', t: 'ea', k: 'phys', p: 1, prey: .6, st: { weak: 3 }, mp: 12, fx: 'quake', d: 'Hits and weakens all. Worse if ailing.' },
+  bloodedge: { n: 'Blood Edge', t: 'e1', k: 'phys', p: 2.2, cost: .12, fx: 'slash', d: 'Costs 12% of your HP. 2.2x damage.' },
+  reap: { n: 'Reap', t: 'ea', k: 'phys', p: 1.5, cost: .18, fx: 'dark', d: 'Costs 18% of your HP. Hits all enemies.' },
+  drinkdeep: { n: 'Drink Deep', t: 'e1', k: 'phys', p: 1.5, drain: .6, mp: 8, fx: 'dark', d: 'Heal for most of the damage dealt.' },
+  tame: { n: 'Tame', t: 'e1', k: 'tame', fx: 'song', d: 'Win over a creature at a third of its HP.' },
+  lash: { n: 'Warning Shot', t: 'e1', k: 'phys', p: 1, st: { slow: 3, weak: 3 }, fx: 'arrow', mp: 3, d: 'May slow and weaken an enemy.' },
+  callb: { n: 'Call Creature', t: 'ea', k: 'phys', p: 1.45, sure: 1, call: 1, mp: 7, fx: 'claw', d: 'Your tamed creature attacks all enemies.' },
+  stampede: { n: 'Stampede', t: 'ea', k: 'phys', p: 2.1, sure: 1, mp: 20, fx: 'quake', d: 'Everything you ever fed comes running.' },
+  sway: { n: 'Slow Waltz', t: 'ea', k: 'st', st: { slow: 4 }, acc: .8, mp: 4, fx: 'song', d: 'May slow all enemies.' },
+  veils: { n: 'Dance of Veils', t: 'ea', k: 'st', st: { blind: 4 }, acc: .8, mp: 4, fx: 'song', d: 'May blind all enemies.' },
+  swoon: { n: 'Swooning Step', t: 'ea', k: 'st', st: { weak: 5 }, acc: .9, mp: 5, fx: 'song', d: 'Enemies do less damage.' },
+  bladedance: { n: 'Blade Dance', t: 'er', k: 'phys', p: .8, hits: 5, mp: 11, fx: 'slash', d: 'Five cuts at random enemies.' },
+  onecut: { n: 'One Cut', t: 'e1', k: 'wait', p: 2.9, sure: 1, fx: 'slash', d: 'Wait a turn, then land one great cut.' },
+  centre: { n: 'Centre', t: 'me', k: 'heal', pct: .25, cure: 1, mp: 3, fx: 'buff', d: 'Breathe. Restore HP and cure ailments.' },
+  moonarc: { n: 'Moon Arc', t: 'ea', k: 'phys', p: 1.2, pierce: 1, mp: 12, fx: 'slash', d: 'A wide cut that ignores defence.' },
+  quick: { n: 'Quicken', t: 'p1', k: 'st', st: { haste: 6 }, mp: 4, fx: 'buff', d: 'One ally acts more often for longer.' },
+  drag: { n: 'Drag', t: 'ea', k: 'st', st: { slow: 5 }, acc: .9, mp: 6, fx: 'dark', d: 'Slow all enemies.' },
+  halt: { n: 'Halt', t: 'e1', k: 'st', st: { stop: 2 }, acc: .85, mp: 9, fx: 'ice', d: 'Stop an enemy for two turns.' },
+  rewind: { n: 'Rewind', t: 'pa', k: 'heal', pct: .4, cure: 1, mp: 18, fx: 'holy', field: 1, d: 'Undo the last few wounds, for everyone.' },
+  comet: { n: 'Comet', t: 'e1', k: 'mag', p: 3, mp: 20, fx: 'quake', d: 'Something very old lands on an enemy.' },
+  kingsword: { n: 'King\'s Sword', t: 'e1', k: 'phys', p: 2, el: 'holy', mp: 6, fx: 'holy', d: 'A holy blow. 2x damage.' },
+  rally: { n: 'Rally', t: 'pa', k: 'st', st: { shield: 4, haste: 3 }, mp: 14, fx: 'buff', d: 'Shield and hasten the whole party.' },
+  severance: { n: 'Severance', t: 'ea', k: 'phys', p: 1.7, pierce: 1, mp: 18, fx: 'slash', d: 'Cuts every enemy through their armour.' },
+  threeoaths: { n: 'Three Oaths', t: 'e1', k: 'phys', p: 1.5, hits: 3, sure: 1, els: ['fire', 'ice', 'holy'], mp: 26, fx: 'holy', d: 'Fire, ice and light in three blows.' },
+  starshower: { n: 'Starshower', t: 'er', k: 'mag', p: 1.05, hits: 4, mp: 14, fx: 'holy', d: 'Four falling stars at random enemies.' },
+  nightveil: { n: 'Night Veil', t: 'pa', k: 'st', st: { shield: 5, veil: 3, regen: 4 }, mp: 20, fx: 'buff', d: 'Shield, hide and heal the party.' },
+  eclipse: { n: 'Eclipse', t: 'ea', k: 'mag', p: 2, el: 'dark', st: { weak: 4, blind: 4 }, mp: 26, fx: 'dark', d: 'Dark for all. May blind and weaken.' },
+  heavenfall: { n: 'Heavenfall', t: 'ea', k: 'mag', p: 3.3, mp: 46, fx: 'quake', d: 'The sky, all at once.' },
   // enemy only
   bite: { n: 'Savage Bite', t: 'e1', k: 'phys', p: 1.4, fx: 'claw' }, spit: { n: 'Venom Spit', t: 'e1', k: 'phys', p: .8, st: { poison: 6 }, fx: 'dark' }, web: { n: 'Sticky Web', t: 'e1', k: 'st', st: { slow: 4 }, fx: 'dark' }, howl: { n: 'Howl', t: 'pa', k: 'st', st: { haste: 3 }, fx: 'song' }, spores: { n: 'Sleep Spores', t: 'ea', k: 'st', st: { sleep: 2 }, acc: .4, fx: 'dark' }, drainx: { n: 'Drain Touch', t: 'e1', k: 'mag', p: .9, drain: 1, el: 'dark', fx: 'dark' }, firex: { n: 'Fire Breath', t: 'ea', k: 'mag', p: .72, el: 'fire', fx: 'fire' }, icex: { n: 'Frost Breath', t: 'ea', k: 'mag', p: .72, el: 'ice', fx: 'ice' }, boltx: { n: 'Thunderclap', t: 'ea', k: 'mag', p: .72, el: 'bolt', fx: 'bolt' }, quakex: { n: 'Ground Slam', t: 'ea', k: 'phys', p: .72, fx: 'quake' }, bolt1: { n: 'Hex Bolt', t: 'e1', k: 'mag', p: 1.2, el: 'dark', fx: 'dark' }, mendx: { n: 'Dark Mending', t: 'p1', k: 'heal', pct: .12, fx: 'heal' }, cleave: { n: 'Barrow Cleave', t: 'e1', k: 'phys', p: 1.6, fx: 'slash' }, gaze: { n: 'Hollow Gaze', t: 'e1', k: 'st', st: { sleep: 2, slow: 3 }, fx: 'dark' }, starfall: { n: 'Starfall', t: 'ea', k: 'mag', p: 1, fx: 'holy' }, shieldx: { n: 'Stone Skin', t: 'me', k: 'st', st: { shield: 4 }, fx: 'buff' }
 };
-const PAS = { stalwart: ['Stalwart', 'Max HP +20%.'], riposte: ['Riposte', 'May strike back when hit.'], tough: ['Iron Skin', 'Defence +25%.'], fury: ['Fury', 'Critical chance +20%.'], fleet: ['Fleetfoot', 'Agility +25%.'], scav: ['Scavenger', 'More gold and item drops.'], serene: ['Serenity', 'Max MP +30%.'], focus: ['Focus', 'Magic +20%.'], eagle: ['Eagle Eye', 'Critical chance +12%. Never miss.'], first: ['Initiative', 'Act first in battle.'], dheart: ['Dragon Heart', 'Attack +15%.'], dblood: ['Dragon Blood', 'Halve elemental damage.'], sguard: ['Spellguard', 'Magic defence +40%.'], deep: ['Deep Well', 'Regain a little MP each turn.'], trav: ['Traveller', 'Earn 50% more job points.'], encore: ['Encore', 'Regain a little HP each turn.'] };
-// lv: what each job level teaches. "*" marks a passive.
+const PAS = { lucky: ['Lucky', 'Critical chance +8%.'], allround: ['All-Rounder', 'Attack, magic and agility +6%.'], stalwart: ['Stalwart', 'Max HP +20%.'], riposte: ['Riposte', 'May strike back when hit.'], tough: ['Iron Skin', 'Defence +25%.'], fury: ['Fury', 'Critical chance +20%.'], fleet: ['Fleetfoot', 'Agility +25%.'], scav: ['Scavenger', 'More gold and item drops.'], serene: ['Serenity', 'Max MP +30%.'], focus: ['Focus', 'Magic +20%.'], eagle: ['Eagle Eye', 'Critical chance +12%. Never miss.'], first: ['Initiative', 'Act first in battle.'], dheart: ['Dragon Heart', 'Attack +15%.'], dblood: ['Dragon Blood', 'Halve elemental damage.'], sguard: ['Spellguard', 'Magic defence +40%.'], deep: ['Deep Well', 'Regain a little MP each turn.'], trav: ['Traveller', 'Earn 50% more job points.'], encore: ['Encore', 'Regain a little HP each turn.'], cover: ['Intercede', 'Take blows meant for weak allies.'], flow: ['Inner Flow', 'Heal from the damage you deal by hand.'], calm: ['Calm', 'Attack +10%, spirit +20%.'], twin: ['Twin Blades', 'Fight strikes twice.'], malice: ['Malice', '25% more damage to ailing enemies.'], sleight: ['Sleight', 'Dodge more often.'], mixed: ['Mixed Study', 'Attack +8%, magic +12%.'], echo: ['Echo', 'Spells on one target are cast twice.'], grudge: ['Grudge', 'More damage the lower your HP is.'], notyet: ['Not Yet', 'Survive one deadly blow each battle.'], pack: ['Pack Sense', 'Agility and max HP +12%.'], poise: ['Poise', 'Dodge more often. Agility +10%.'], keen: ['Keen Edge', 'Critical chance +16%.'], zan: ['Follow Through', 'Act again sooner after a defeat.'], hour: ['Hourglass', 'Begin every battle with haste.'], regal: ['Regal', 'Attack and defence +18%.'], astral: ['Astral', 'Magic +18%, max MP +25%.'] };
+// lv: what each job level teaches. "*" marks a passive. req: the job levels one person needs to unlock it for themselves.
+// jobs without req are kept in a job stone (`job` in DUN) that opens them for everyone. Freelancer is where everybody starts. jp: its own, quicker levels
 const JOBS = {
-  Knight: { grp: 'Valor', s: [1.25, .9, 1.25, .6], w: ['sword'], a: 'heavy', lv: [['guard'], ['power'], ['*stalwart'], ['bulwark'], ['*riposte']], d: 'A shield for the party. Heavy armour and swords.' },
-  Brawler: { grp: 'Fists', s: [1.3, 1.05, 1.2, .5], w: ['fist'], a: 'light', lv: [['flurry'], ['chakra'], ['*tough'], ['whirl'], ['*fury']], d: 'Fast fists and a deep well of health.' },
-  Thief: { grp: 'Cunning', s: [1.05, 1.4, .95, .7], w: ['dagger'], a: 'light', lv: [['steal'], ['backstab'], ['*fleet'], ['mug'], ['*scav']], d: 'Quick hands. Steals rare goods from foes.' },
-  Cleric: { grp: 'White Magic', s: [.75, .95, .95, 1.25], w: ['staff'], a: 'robe', lv: [['mend', 'cleanse'], ['ward', 'radiance'], ['mendall', 'raise'], ['*serene'], ['grace']], d: 'Heals wounds and burns the undead.' },
-  Magus: { grp: 'Black Magic', s: [.65, .95, .82, 1.4], w: ['rod'], a: 'robe', lv: [['ember', 'rime', 'spark'], ['venom', 'slumber'], ['blaze', 'blizzard', 'thunder'], ['*focus'], ['cataclysm']], d: 'Commands fire, ice and lightning.' },
+  Freelancer: { grp: 'Odd Jobs', jp: [0, 6, 14, 27, 45], s: [1.1, 1.1, 1.1, .95], w: ['sword', 'fist', 'dagger', 'staff', 'rod', 'bow', 'harp', 'spear'], a: 'light', lv: [['haveago'], ['patchup'], ['*lucky'], ['rummage'], ['*allround']], d: 'No trade yet. Will hold any weapon handed over.' },
+  Knight: { grp: 'Valor', req: { Freelancer: 5 }, s: [1.25, .9, 1.25, .6], w: ['sword'], a: 'heavy', lv: [['guard'], ['power'], ['*stalwart'], ['bulwark'], ['*riposte']], d: 'A shield for the party. Heavy armour and swords.' },
+  Brawler: { grp: 'Fists', req: { Freelancer: 5 }, s: [1.3, 1.05, 1.2, .5], w: ['fist'], a: 'light', lv: [['flurry'], ['chakra'], ['*tough'], ['whirl'], ['*fury']], d: 'Fast fists and a deep well of health.' },
+  Thief: { grp: 'Cunning', req: { Freelancer: 5 }, s: [1.05, 1.4, .95, .7], w: ['dagger'], a: 'light', lv: [['steal'], ['backstab'], ['*fleet'], ['mug'], ['*scav']], d: 'Quick hands. Steals rare goods from foes.' },
+  Cleric: { grp: 'White Magic', req: { Freelancer: 5 }, s: [.75, .95, .95, 1.25], w: ['staff'], a: 'robe', lv: [['mend', 'cleanse'], ['ward', 'radiance'], ['mendall', 'raise'], ['*serene'], ['grace']], d: 'Heals wounds and burns the undead.' },
+  Magus: { grp: 'Black Magic', req: { Freelancer: 5 }, s: [.65, .95, .82, 1.4], w: ['rod'], a: 'robe', lv: [['ember', 'rime', 'spark'], ['venom', 'slumber'], ['blaze', 'blizzard', 'thunder'], ['*focus'], ['cataclysm']], d: 'Commands fire, ice and lightning.' },
   Ranger: { grp: 'Archery', s: [1.15, 1.2, 1, .8], w: ['bow'], a: 'light', lv: [['aimed'], ['pin'], ['*eagle'], ['barrage'], ['*first']], d: 'Strikes from afar and never misses.' },
   Bard: { grp: 'Songs', s: [.85, 1.2, .95, 1.1], w: ['harp'], a: 'light', lv: [['march', 'hymn'], ['lullaby'], ['*trav'], ['requiem'], ['*encore']], d: 'Songs that lift the whole party.' },
   Lancer: { grp: 'Lance', s: [1.3, 1, 1.15, .7], w: ['spear'], a: 'heavy', lv: [['leap'], ['impale'], ['*dheart'], ['skyfall'], ['*dblood']], d: 'Leaps high and falls like a spear.' },
   Summoner: { grp: 'Summon', s: [.65, .95, .85, 1.45], w: ['rod', 'staff'], a: 'robe', lv: [['wolfsp'], ['stonewd'], ['*deep'], ['stag'], ['hawk']], d: 'Calls old spirits to fight.' },
-  Runeblade: { grp: 'Runes', s: [1.25, 1.1, 1.1, 1.1], w: ['sword'], a: 'heavy', lv: [['flamerune', 'frostrune'], ['stormrune'], ['*sguard'], ['siphon'], ['starsever']], d: 'Blade and spell as one.' }
+  Reaver: { grp: 'Blood', s: [1.4, 1, 1.25, .6], w: ['sword'], a: 'heavy', lv: [['bloodedge'], ['reap'], ['*grudge'], ['drinkdeep'], ['*notyet']], d: 'Pays in blood and is rarely given change.' },
+  Runeblade: { grp: 'Runes', req: { Knight: 3, Magus: 3 }, s: [1.25, 1.1, 1.1, 1.1], w: ['sword'], a: 'heavy', lv: [['flamerune', 'frostrune'], ['stormrune'], ['*sguard'], ['siphon'], ['starsever']], d: 'Blade and spell as one.' },
+  Paladin: { grp: 'Vows', req: { Knight: 3, Cleric: 3 }, s: [1.15, .9, 1.35, 1], w: ['sword'], a: 'heavy', lv: [['aegis', 'smite'], ['layhands'], ['*cover'], ['judgement'], ['*stalwart']], d: 'Stands in front, and means it.' },
+  Monk: { grp: 'Open Hand', req: { Brawler: 3, Cleric: 3 }, s: [1.25, 1.1, 1.15, .95], w: ['fist'], a: 'light', lv: [['palm'], ['breath'], ['*flow'], ['hundred'], ['*calm']], d: 'Hits enemies so that friends feel better.' },
+  Ninja: { grp: 'Shadows', req: { Thief: 3, Brawler: 3 }, s: [1.2, 1.5, .95, .7], w: ['dagger'], a: 'light', lv: [['shuriken'], ['smoke'], ['*twin'], ['shadow'], ['*fleet']], d: 'Two blades, no footsteps.' },
+  Trickster: { grp: 'Tricks', req: { Thief: 3, Magus: 3 }, s: [1.1, 1.35, .9, 1], w: ['dagger'], a: 'light', lv: [['dust'], ['needle', 'punchline'], ['*malice'], ['slapstick'], ['*sleight']], d: 'Ruins an enemy\'s day, then the rest of it.' },
+  'Red Mage': { grp: 'Red Magic', req: { Cleric: 3, Magus: 3 }, s: [.95, 1.1, .95, 1.25], w: ['rod', 'staff'], a: 'robe', lv: [['ember', 'mend'], ['rime', 'spark'], ['*mixed'], ['radiance', 'mendall'], ['*echo']], d: 'Burns with one hand, heals with the other.' },
+  Beastmaster: { grp: 'Creatures', req: { Brawler: 3, Ranger: 3 }, s: [1.2, 1.15, 1.15, .8], w: ['bow'], a: 'light', lv: [['tame', 'callb'], ['lash'], ['*pack'], ['stampede'], ['*tough']], d: 'Tames a creature and calls it to fight.' },
+  Dancer: { grp: 'Dances', req: { Thief: 3, Bard: 3 }, s: [1.1, 1.4, .95, 1], w: ['dagger'], a: 'light', lv: [['sway', 'veils'], ['swoon'], ['*poise'], ['bladedance'], ['*encore']], d: 'Dances that leave enemies worse off.' },
+  Samurai: { grp: 'The Cut', req: { Knight: 4, Lancer: 3 }, s: [1.4, 1.1, 1.1, .75], w: ['sword'], a: 'heavy', lv: [['onecut'], ['centre'], ['*keen'], ['moonarc'], ['*zan']], d: 'Waits. Then does not.' },
+  'Time Mage': { grp: 'Hours', req: { Magus: 4, Summoner: 3 }, s: [.7, 1.15, .9, 1.4], w: ['rod'], a: 'robe', lv: [['quick', 'drag'], ['halt'], ['*hour'], ['rewind'], ['comet']], d: 'Lends time to friends. Takes it from enemies.' },
+  Kingsblade: { grp: 'Kingship', req: { Paladin: 4, Runeblade: 4, Samurai: 3 }, s: [1.45, 1.15, 1.35, 1.05], w: ['sword'], a: 'heavy', lv: [['kingsword'], ['rally'], ['*regal'], ['severance'], ['threeoaths']], d: 'What the old kings should have been.' },
+  Starcaller: { grp: 'Stars', req: { Summoner: 4, 'Time Mage': 4, 'Red Mage': 3 }, s: [.75, 1.1, .95, 1.6], w: ['rod', 'staff'], a: 'robe', lv: [['starshower'], ['nightveil'], ['*astral'], ['eclipse'], ['heavenfall']], d: 'Asks the sky, and the sky comes down.' }
 };
-const FIRSTJOBS = ['Knight', 'Brawler', 'Thief', 'Cleric', 'Magus']; // open from the start; the rest are in stones, see `job` in DUN
+const BASEJOBS = ['Knight', 'Brawler', 'Thief', 'Cleric', 'Magus'];
 const JP_NEED = [0, 12, 34, 70, 125]; // total job points for job levels 1 to 5
 const HEROES = [['Wren', 'Knight', [1.05, 1, 1.05, .95]], ['Bram', 'Brawler', [1.1, .9, 1.1, .85]], ['Sorrel', 'Magus', [.9, 1.05, .9, 1.15]], ['Odo', 'Cleric', [.95, 1, 1, 1.1]]];
 
@@ -137,7 +197,7 @@ const DUN = [
   D('slag', 'The Slagworks', 'r', 'ash', 24, 'Foreman Slag', 'golem', [[8, .3, .28], [22, 1, .55]], ['quakex', 'firex'], 'The Slagworks lit its own furnaces. The Foreman has been dead a century.', { fl: 2, rw: 'gaunt', near: 'cind', dist: [7, 20], wk: 'ice' }),
   D('maw', 'The Drakesmaw', 'c', 'ash', 25, 'Scorn', 'drake', [[350, .6, .34], [24, .8, .46]], ['firex', 'bite', 'quakex'], 'Ruin nests in the Drakesmaw: the red drake Scorn. Half my watch is ash.', { fl: 2, rw: 'wyrmknuckle', near: 'cind', dist: [7, 22], wk: 'ice' }),
   D('obs', 'Obsidian Gut', 'c', 'ash', 26, 'The Black Choir', 'gazer', [[270, .2, .24], [14, 1, .55]], ['gaze', 'firex', 'bolt1'], 'Miners in the Obsidian Gut put out their own eyes. They said it was politer.', { fl: 2, rw: 'robe6', near: 'cind', dist: [8, 24], wk: 'holy' }),
-  D('cking', 'Barrow of the Cinder King', 'r', 'ash', 27, 'The Cinder King', 'king', [[14, .9, .5], [345, .4, .22]], ['firex', 'cleave', 'quakex', 'boltx'], '', { fl: 3, rw: 'cinderking', near: 'cind', dist: [10, 28], main: 1, crown: 1, job: 'Runeblade', u: 1, wk: 'ice' }),
+  D('cking', 'Barrow of the Cinder King', 'r', 'ash', 27, 'The Cinder King', 'king', [[14, .9, .5], [345, .4, .22]], ['firex', 'cleave', 'quakex', 'boltx'], '', { fl: 3, rw: 'cinderking', near: 'cind', dist: [10, 28], main: 1, crown: 1, job: 'Reaver', u: 1, wk: 'ice' }),
   D('smoke', 'Temple of Smoke', 'r', 'ash', 27, 'The Veiled Flame', 'ghost', [[18, .9, .54], [345, .5, .2]], ['firex', 'drainx', 'gaze'], 'They worship a fire in the Temple of Smoke. Lately it has been answering.', { fl: 2, rw: 'star', near: 'cind', dist: [8, 30], wk: 'ice' }),
   D('throne', 'The Hollow Throne', 'r', 'hollow', 30, 'The Hollow Star', 'star', [[285, .45, .36], [345, .9, .55]], ['starfall', 'gaze', 'drainx', 'boltx', 'quakex'], '', { fl: 3, rw: 'elixir', near: 'high', dist: [9, 26], main: 1, final: 1, wk: 'holy' })
 ];

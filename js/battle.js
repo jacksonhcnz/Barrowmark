@@ -1,17 +1,25 @@
 'use strict';
 // ---------- Party rules ----------
 let G = null; // the saved game
-const jobLv = (c, j = c.job) => { const p = c.jp[j] || 0; let l = 1; while (l < 5 && p >= JP_NEED[l]) l++; return l; };
+const jpNeed = j => JOBS[j].jp || JP_NEED;
+const jobLv = (c, j = c.job) => { const p = c.jp[j] || 0; let l = 1; while (l < 5 && p >= jpNeed(j)[l]) l++; return l; };
 const learned = (c, j) => (j in c.jp) ? JOBS[j].lv.slice(0, jobLv(c, j)).flat() : [];
 const skillsOf = (c, j) => learned(c, j).filter(s => s[0] !== '*');
 const passivesOf = c => { const s = learned(c, c.job).filter(s => s[0] === '*').map(s => s.slice(1)); if (c.pas) s.push(c.pas); return s; };
 function stats(c) {
   const J = JOBS[c.job], b = HEROES.find(h => h[0] === kid(c))[2], f = (c.lv + 8) / 12, L = c.lv, P = passivesOf(c), has = p => P.includes(p), W_ = IT[c.w] || { atk: 2, mag: 2 }, A = IT[c.a] || { def: 0, mdf: 0 }, X = IT[c.c] || {}, s = J.s, ex = k => (X[k] || 0) + (W_[k] || 0) + (A[k] || 0);
-  const hp = 1 + (has('stalwart') ? .2 : 0) + ex('hp'), mp = 1 + (has('serene') ? .3 : 0) + ex('mp');
+  const hp = 1 + (has('stalwart') ? .2 : 0) + (has('pack') ? .12 : 0) + ex('hp'), mp = 1 + (has('serene') ? .3 : 0) + (has('astral') ? .25 : 0) + ex('mp');
   return {
-    mhp: Math.round((38 + L * 14 + .12 * L * L) * b[2] * s[2] * hp), mmp: Math.round((12 + L * 3.4) * b[3] * s[3] * mp), atk: Math.round((W_.atk + 10 * f * b[0] * s[0]) * (1 + (has('dheart') ? .15 : 0) + ex('str'))), mag: Math.round((W_.mag + 10 * f * b[3] * s[3]) * (1 + (has('focus') ? .2 : 0) + ex('ma'))),
-    def: Math.round((A.def + (X.def || 0) + 5 * f * b[2] * s[2]) * (has('tough') ? 1.25 : 1)), mdf: Math.round((A.mdf + 5 * f * b[3] * s[3]) * (has('sguard') ? 1.4 : 1)), agi: (10 + L * .2) * b[1] * s[1] * (1 + (has('fleet') ? .25 : 0) + ex('agi')), crit: .06 + (has('fury') ? .2 : 0) + (has('eagle') ? .12 : 0) + ex('crit'), el: W_.el, im: [...(X.im || []), ...(A.im || [])], res: X.res, leech: X.leech, P
+    mhp: Math.round((38 + L * 14 + .12 * L * L) * b[2] * s[2] * hp), mmp: Math.round((12 + L * 3.4) * b[3] * s[3] * mp), atk: Math.round((W_.atk + 10 * f * b[0] * s[0]) * (1 + (has('dheart') ? .15 : 0) + (has('calm') ? .1 : 0) + (has('mixed') ? .08 : 0) + (has('regal') ? .18 : 0) + (has('allround') ? .06 : 0) + ex('str'))), mag: Math.round((W_.mag + 10 * f * b[3] * s[3]) * (1 + (has('focus') ? .2 : 0) + (has('mixed') ? .12 : 0) + (has('astral') ? .18 : 0) + (has('allround') ? .06 : 0) + ex('ma'))),
+    def: Math.round((A.def + (X.def || 0) + 5 * f * b[2] * s[2]) * (has('tough') ? 1.25 : 1) * (has('regal') ? 1.18 : 1)), mdf: Math.round((A.mdf + 5 * f * b[3] * s[3]) * (has('sguard') ? 1.4 : 1) * (has('calm') ? 1.2 : 1)), agi: (10 + L * .2) * b[1] * s[1] * (1 + (has('fleet') ? .25 : 0) + (has('pack') ? .12 : 0) + (has('poise') ? .1 : 0) + (has('allround') ? .06 : 0) + ex('agi')), crit: .06 + (has('fury') ? .2 : 0) + (has('eagle') ? .12 : 0) + (has('keen') ? .16 : 0) + (has('lucky') ? .08 : 0) + ex('crit'), el: W_.el, im: [...(X.im || []), ...(A.im || [])], res: X.res, leech: X.leech, P
   };
+}
+const jobReq = j => JOBS[j].req, metReq = (c, j) => Object.entries(jobReq(j)).every(([k, l]) => k in c.jp && jobLv(c, k) >= l);
+const jobOpen = (c, j) => G.jobs.includes(j) || j in c.jp || !!jobReq(j) && metReq(c, j); // mixed jobs open for one person at a time
+const jobRead = j => Object.keys(BOOKS).some(b => shelf()[b] && (BOOKS[b].job || []).includes(j)), jobList = c => Object.keys(JOBS).filter(j => jobOpen(c, j) || jobRead(j)); // everything else stays out of sight
+const jobWay = (c, j) => { const r = jobReq(j), d = DUN.find(d => d.job === j); return r ? Object.entries(r).map(([k, l]) => `${k} ${k in c.jp ? Math.min(jobLv(c, k), l) : 0} of ${l}`).join(', ') : d ? `Its stone is in the ${d.n}.` : ''; };
+async function newJobs() { // tell people about the jobs they have just earned
+  for (const c of G.party) { const S = c.op || (c.op = {}), l = Object.keys(JOBS).filter(j => jobReq(j) && !S[j] && !G.jobs.includes(j) && metReq(c, j)); if (!l.length) continue; for (const j of l) S[j] = 1; sfx('level'); await say(l.length === 1 ? `${c.n} has put two and two together. The ${l[0]} job is open to ${c.n}!\n${JOBS[l[0]].d}` : `New jobs are open to ${c.n}: ${l.join(', ')}.\nChoose Jobs in the menu to change.`); }
 }
 const need = l => Math.round(18 + 12 * l + 3 * l * l);
 const canEq = (c, id) => { const i = IT[id]; return !!i && (!i.job || i.job === c.job) && (i.k === 'w' ? JOBS[c.job].w.includes(i.ty) : i.k === 'a' ? JOBS[c.job].a === i.ty : i.k === 'c'); };
@@ -25,11 +33,11 @@ function gainXp(c, x) { let ups = 0; c.xp += x; while (c.lv < 50 && c.xp >= need
 // people waiting at an inn earn nothing; they are brought up to the level this part of the story expects
 const storyLv = () => G.main === 4 ? [6, 11, 16, 22, 27][CROWNS.filter(c => G.clear[c]).length] : [1, 2, 4, 5, 6, 27, 28, 30][G.main];
 function catchUp(c) {
-  const L = storyLv(); if (c.lv >= L) return; c.lv = L; c.xp = 0; c.jp[c.job] = Math.max(c.jp[c.job] || 0, JP_NEED[L < 4 ? 1 : L < 9 ? 2 : L < 16 ? 3 : 4]);
+  const L = storyLv(); if (c.lv >= L) return; c.lv = L; c.xp = 0; c.jp[c.job] = Math.max(c.jp[c.job] || 0, jpNeed(c.job)[L < 4 ? 1 : L < 9 ? 2 : L < 16 ? 3 : 4]);
   const t = TLV.filter(l => l <= L).length - 1; for (const [k, id] of [['w', JOBS[c.job].w[0] + t], ['a', JOBS[c.job].a + t]]) if (!c[k] || worth(IT[id]) > worth(IT[c[k]])) { give(id); equip(c, k, id); }
   const n = stats(c); c.hp = n.mhp; c.mp = n.mmp;
 }
-function gainJp(c, n) { const o = jobLv(c); c.jp[c.job] = Math.min(JP_NEED[4], (c.jp[c.job] || 0) + n); const l = jobLv(c); const out = []; for (let i = o; i < l; i++) out.push(...JOBS[c.job].lv[i]); return { lv: l > o ? l : 0, new: out }; }
+function gainJp(c, n) { const o = jobLv(c); c.jp[c.job] = Math.min(jpNeed(c.job)[4], (c.jp[c.job] || 0) + n); const l = jobLv(c); const out = []; for (let i = o; i < l; i++) out.push(...JOBS[c.job].lv[i]); return { lv: l > o ? l : 0, new: out }; }
 const skName = s => s[0] === '*' ? PAS[s.slice(1)][0] : SK[s].n;
 
 // ---------- Battle ----------
@@ -39,7 +47,7 @@ const FXS = { slash: 'hit', claw: 'hit', arrow: 'miss' };
 function mkFoe(id, lv, boss) {
   const m = boss ? { n: boss.boss, art: boss.art, pal: boss.pal, m: [1, 1, 1, 1, 1], wk: boss.wk || (boss.u ? 'holy' : 'fire'), rs: '', sk: boss.sk, u: boss.u } : MON[id], q = m.m, L = lv;
   const e = { foe: 1, id, n: m.n, lv: L, art: m.art, pal: m.pal, wk: m.wk, rs: m.rs, sk: m.sk, u: m.u, atk: (9 + 3.7 * L) * q[1], mag: (9 + 3.7 * L) * q[3], def: (5 + 1.4 * L) * q[2], mdf: (5 + 1.2 * L) * (q[3] + .4) / 1.4, agi: (9 + .2 * L) * q[4], mhp: Math.round((20 + 5.5 * L + .06 * L * L) * q[0]), xp: Math.round((5 + 2.2 * L + .12 * L * L) * q[0]), gold: Math.round((5 + 2.6 * L) * q[0]), crit: .04, im: [], st: {}, ct: 0, boss: boss || null, stolen: 0 };
-  if (boss) { e.mhp = Math.round(e.mhp * (boss.hpx || (boss.final ? 15 : boss.main ? 10.5 : L < 3 ? 6 : 8.5))); e.atk *= 1.35; e.mag *= 1.35; e.agi *= 1.45; e.xp *= 7; e.gold *= 8; e.im = ['sleep']; }
+  if (boss) { e.mhp = Math.round(e.mhp * (boss.hpx || (boss.final ? 15 : boss.main ? 10.5 : L < 3 ? 6 : 8.5))); e.atk *= 1.35; e.mag *= 1.35; e.agi *= 1.45; e.xp *= 7; e.gold *= 8; e.im = ['sleep', 'stop']; }
   e.hp = e.mhp; e.scale = monScale(m.art, boss); return e;
 }
 const alive = l => l.filter(u => u.hp > 0);
@@ -55,6 +63,7 @@ async function battle(o) {
   foes.forEach((e, i) => { [e.x, e.y] = o.boss ? [76, 148] : POS[i]; cnt[e.n] = (cnt[e.n] || 0) + 1; e.k = cnt[e.n]; }); foes.forEach(e => { if (cnt[e.n] > 1) e.n += ' ' + 'ABCD'[e.k - 1]; });
   B = { e: foes, p: G.party.map(mkHero), bg: backdrop(o.bg), fx: [], nums: [], msg: '', shake: 0, cur: null, order: [], tgt: null, flash: 0, bossFight: !!o.boss, t0: now, gold: 0 };
   for (const u of [...B.p, ...B.e]) u.ct = 50 + rnd() * 50 / 1 - (u.P && u.P.includes('first') ? 100 : 0) + (o.amb === 1 && u.foe ? 90 : 0) + (o.amb === -1 && !u.foe ? 60 : 0);
+  for (const u of B.p) if (u.P.includes('hour')) u.st.haste = 4;
   await fadeIn(300); if (o.boss) await bmsg(o.boss.boss + ' blocks the way!', 1200); else if (o.amb === 1) await bmsg('First strike!', 800); else if (o.amb === -1) await bmsg('Ambushed!', 800);
   let res = null; while (!res) { res = await turn(o); if (!alive(B.p).length) res = 'lose'; else if (!alive(B.e).length) res = 'win'; }
   for (const u of B.p) { u.c.hp = Math.round(clamp(u.hp, 0, u.mhp)); u.c.mp = Math.round(u.mp); }
@@ -69,9 +78,10 @@ async function turn(o) {
   const all = [...alive(B.p), ...alive(B.e)].sort((a, b) => a.ct - b.ct), u = all[0], dt = u.ct; for (const q of all) q.ct -= dt; B.order = forecast(); u.ct += 1000 / spd(u); delete u.st.guard;
   if (u.st.poison) { num(u, Math.max(1, Math.round(u.mhp * (u.boss ? .015 : .06))), '#c98cff'); u.hp -= Math.max(1, Math.round(u.mhp * (u.boss ? .015 : .06))); await wait(260); if (u.hp <= 0) { await kill(u); return; } }
   if (u.st.regen) heal(u, u.mhp * .07); if (u.P && u.P.includes('encore')) heal(u, u.mhp * .03, 1); if (u.P && u.P.includes('deep')) u.mp = Math.min(u.mmp, u.mp + 1 + Math.round(u.mmp * .03));
-  const asleep = u.st.sleep; const stun = asleep; for (const k in u.st) if (k !== 'guard' && --u.st[k] <= 0) delete u.st[k];
+  const stun = u.st.sleep || u.st.stop; for (const k in u.st) if (k !== 'guard' && --u.st[k] <= 0) delete u.st[k];
   if (stun) { await wait(300); return; }
   if (u.leap) { const l = u.leap; u.leap = null; const t = alive(B.e).includes(l) ? l : alive(B.e)[0]; u.air = 0; if (t) await act(u, { ...SK.leap, k: 'phys' }, [t]); return; }
+  if (u.wait) { const [t0, sk] = u.wait, t = alive(B.e).includes(t0) ? t0 : alive(B.e)[0]; u.wait = null; if (t) await act(u, { ...sk, k: 'phys' }, [t]); return; }
   if (u.foe) return foeTurn(u);
   B.cur = u; await tween(120, t => u.dx = -10 * t); let done = false, r = null; while (!done) { r = await playerCmd(u, o); if (r === 'flee') { u.dx = 0; B.cur = null; return 'flee'; } done = !!r; } B.cur = null; tween(120, t => u.dx = -10 * (1 - t));
 }
@@ -84,10 +94,10 @@ async function playerCmd(u, o) {
   const m = new Menu({ x: 4, y: 152, w: 102, items, sel: SET.txt === 9 ? 0 : (u.lastCmd || 0), h: 70 }); try {
     for (; ;) {
       const i = await m.pick(); if (i < 0) continue; const it = items[i]; u.lastCmd = i; let sk = null, item = null;
-      if (it.t === 'Fight') sk = { t: 'e1', k: 'phys', p: 1, el: u.el, fx: { bow: 'arrow', fist: 'claw' }[IT[c.w] && IT[c.w].ty] || 'slash', plain: 1 };
+      if (it.t === 'Fight') sk = { t: 'e1', k: 'phys', p: 1, el: u.el, fx: { bow: 'arrow', fist: 'claw' }[IT[c.w] && IT[c.w].ty] || 'slash', plain: 1, ...(u.P.includes('twin') ? { p: .68, hits: 2 } : {}) };
       else if (it.t === 'Flee') { m.close(); sfx('flee'); if (rnd() < .72) { await bmsg('Got away safely!', 700); return 'flee'; } await bmsg('Could not escape!', 700); return 'x'; }
       else if (it.t === 'Item') { const ids = Object.keys(G.inv).filter(k => IT[k].sk); if (!ids.length) { sfx('no'); continue; } const k = await skillMenu(ids.map(k => ({ t: IT[k].n, r: G.inv[k], d: IT[k].d, id: k }))); if (!k) continue; item = k.id; sk = IT[item].sk; }
-      else { const l = skillsOf(c, it.j); const k = await skillMenu(l.map(s => ({ t: SK[s].n, r: SK[s].mp || '', d: SK[s].d, id: s, off: (SK[s].mp || 0) > u.mp }))); if (!k) continue; sk = SK[k.id]; }
+      else { const l = skillsOf(c, it.j); const k = await skillMenu(l.map(s => ({ t: SK[s].n, r: SK[s].mp || '', d: SK[s].call ? (c.beast ? `${MON[c.beast].n} attacks all enemies.` : 'You have not tamed a creature yet.') : SK[s].d, id: s, off: (SK[s].mp || 0) > u.mp || SK[s].call && !c.beast }))); if (!k) continue; sk = SK[k.id]; }
       const t = await pickTarget(u, sk); if (!t) continue; m.close(); if (item) give(item, -1); if (sk.mp && !item) u.mp -= sk.mp; if (item) sk = { ...sk, n: IT[item].n, item: 1 }; await act(u, sk, t); return 'ok';
     }
   } finally { m.close(); }
@@ -98,38 +108,47 @@ async function foeTurn(e) {
   if (e.boss && !e.rage && e.hp < e.mhp * .4) { e.rage = 1; e.atk *= 1.15; e.mag *= 1.15; sfx('dark'); B.flash = 1; await bmsg(e.n + ' rages!', 800); }
   let sk = sks.length && rnd() < (e.boss ? .6 : .38) ? rnd.pick(sks) : { t: 'e1', k: 'phys', p: 1, fx: 'claw', plain: 1 };
   const g_ = P.filter(p => p.st.guard), one = () => g_.length && rnd() < .75 ? rnd.pick(g_) : rnd.pick(P); const t = sk.t === 'e1' ? [one()] : sk.t === 'ea' ? P : sk.t === 'me' ? [e] : sk.t === 'p1' ? [alive(B.e).sort((a, b) => a.hp / a.mhp - b.hp / b.mhp)[0]] : alive(B.e);
+  if (sk.t === 'e1' && t[0].hp < t[0].mhp * .45) { const c = P.find(p => p !== t[0] && p.P.includes('cover') && p.hp > p.mhp * .2 && !p.st.sleep); if (c) { t[0] = c; num(c, 'Intercede', '#ffe680'); } }
   e.white = 1; await wait(120); e.white = 0; await act(e, sk, t);
 }
 function num(u, n, c = '#fff', big) { B.nums.push({ x: u.x + (rnd() - .5) * 8, y: u.y - (u.foe ? 24 * u.scale : 20), n, c, t: 0, big }); }
 function heal(u, v, q) { if (u.hp <= 0) return; v = Math.round(Math.min(v, u.mhp - u.hp)); if (v > 0) { u.hp += v; if (!q) num(u, v, '#8df08a'); } }
+const AIL = ['poison', 'sleep', 'slow', 'blind', 'weak', 'stop'], ailing = t => AIL.some(k => t.st[k]);
 function addSt(t, k, n) { if (t.im.includes(k)) { num(t, 'Immune', '#ccc'); return; } t.st[k] = Math.max(t.st[k] || 0, n + (t === B.cur ? 1 : 0)); }
 function dmg(u, t, sk) {
   const ph = sk.k === 'phys'; let A = ph ? u.atk : u.mag, Df = ph ? (sk.pierce ? t.def * .15 : t.def) : t.mdf, d = A * A / (A + Df) * (u.foe ? 1 : 1.3) * sk.p, crit = false; if (sk.flat) d = 24 + u.c.lv * 6;
   const el = sk.el || (ph && u.el); let wk = 0; if (el) { if (t.wk === el || (el === 'holy' && t.u)) { d *= 1.6; wk = 1; } else if (t.rs === el) { d *= .5; wk = -1; } if (t.res === el) d *= .5; if (t.P && t.P.includes('dblood') && el !== 'dark') d *= .5; }
-  if (ph && rnd() < u.crit + (sk.crit || 0)) { d *= 1.7; crit = true; } if (t.st.guard) d *= .5; if (t.st.shield) d *= .67; if (t.st.sleep) { d *= 1.2; } return { d: Math.max(1, Math.round(d * (.9 + rnd() * .2))), crit, wk };
+  if (ph && rnd() < u.crit + (sk.crit || 0)) { d *= 1.7; crit = true; } if (u.st.weak) d *= .7; if (ailing(t)) d *= (1 + (sk.prey || 0)) * (u.P && u.P.includes('malice') ? 1.25 : 1); if (u.P && u.P.includes('grudge')) d *= 1 + .6 * (1 - Math.max(0, u.hp) / u.mhp); if (t.st.guard) d *= .5; if (t.st.shield) d *= .67; if (t.st.sleep) { d *= 1.2; } return { d: Math.max(1, Math.round(d * (.9 + rnd() * .2))), crit, wk };
 }
-async function kill(t) { t.hp = 0; t.st = {}; if (t.foe) { sfx('die'); await tween(t.boss ? 1600 : 380, k => { t.dis = k; if (t.boss) { B.shake = 3 * (1 - k); if (rnd() < .1) { sfx('quake'); addFx('fire', t.x + (rnd() - .5) * 60, t.y - rnd() * 70); } } }); } else { t.leap = null; t.air = 0; } }
+async function kill(t) { t.hp = 0; t.st = {}; if (t.foe) { sfx('die'); await tween(t.boss ? 1600 : 380, k => { t.dis = k; if (t.boss) { B.shake = 3 * (1 - k); if (rnd() < .1) { sfx('quake'); addFx('fire', t.x + (rnd() - .5) * 60, t.y - rnd() * 70); } } }); } else { t.leap = t.wait = null; t.air = 0; } }
 const addFx = (k, x, y, s = 1) => B.fx.push({ k, x, y, t: 0, d: FXD[k] || 300, s });
 async function act(u, sk, T_) {
   const hero = !u.foe; if (sk.n) B.msg = sk.n;
   if (sk.k === 'leap') { sfx('jump'); u.leap = T_[0]; await tween(350, t => u.air = t * 160); u.air = 160; B.msg = ''; return; }
+  if (sk.k === 'wait') { u.wait = [T_[0], sk]; addFx('buff', u.x, u.y - 12); sfx('buff'); await wait(450); B.msg = ''; return; }
+  if (sk.call) { const M = MON[u.c && u.c.beast]; if (!M) { await wait(300); B.msg = ''; return; } B.msg = M.n; sk = { ...sk, el: M.sk.map(s => SK[s].el).find(Boolean) }; B.fx.push({ k: 'beast', art: M.art, pal: M.pal, x: 150, y: 140, t: 0, d: 900 }); }
+  if (sk.cost && hero) { const v = Math.min(u.hp - 1, Math.round(u.mhp * sk.cost)); if (v > 0) { u.hp -= v; num(u, v, '#ff7a7a'); } }
+  const has = p => hero && u.P.includes(p), echo = has('echo') && !sk.item && !sk.hits && ['e1', 'p1'].includes(sk.t) && ['mag', 'heal'].includes(sk.k); let fell = 0;
   const caster = ['mag', 'heal', 'st', 'cure', 'raise'].includes(sk.k); if (hero) { if (caster) { u.pose = 'cast0'; for (let i = 0; i < 3; i++) B.fx.push({ k: 'chant', x: u.x + (u.dx || 0), y: u.y - 12, t: -i * 90, d: 330 }); await wait(420); } else { await tween(130, t => u.dx = -10 - 26 * t); u.pose = 'swing0'; u.sw = 0; tween(180, t => u.sw = t); } } else { await tween(90, t => u.dx = 12 * t); }
-  const hits = sk.hits || 1;
+  const hits = echo ? 2 : sk.hits || 1;
   for (let h = 0; h < hits; h++) {
+    if (sk.els) sk = { ...sk, el: sk.els[h], fx: sk.els[h] }; if (echo && h) sk = { ...sk, p: (sk.p || 0) * .6, pct: sk.pct && sk.pct * .6 };
     let L = T_[0] === 'r' ? [rnd.pick(alive(B.e))] : T_; L = L.filter(t => t && (sk.k === 'raise' || t.hp > 0)); if (!L.length) { const l = alive(u.foe ? B.p : B.e); if (!l.length || !['phys', 'mag', 'steal'].includes(sk.k)) break; L = [l[0]]; }
     L.forEach((t, i) => addFx(sk.fx, t.x, t.y - (t.foe ? 22 * t.scale : 12), t.boss ? 1.7 : 1)); sfx(FXS[sk.fx] || sk.fx); if (sk.fx === 'quake') tween(420, t => B.shake = 5 * (1 - t)); if (h && hero) { u.sw = 0; tween(120, t => u.sw = t); } await wait((FXD[sk.fx] || 260) * (hits > 1 ? .55 : .75));
     let total = 0; for (const t of L) {
       if (sk.k === 'phys' || sk.k === 'mag') {
-        const miss = sk.k === 'phys' && !sk.sure && !(u.P && u.P.includes('eagle')) && !t.st.sleep && rnd() < clamp(.04 + (t.agi - u.agi) * .006, .02, .18); if (miss) { num(t, 'Miss', '#ccc'); sfx('miss'); continue; }
-        const r = dmg(u, t, sk); t.hp -= r.d; total += r.d; delete t.st.sleep; t.hit = 1; tween(260, k => t.hit = 1 - k); num(t, r.d, r.crit ? '#ffd75e' : '#fff', r.crit); if (r.crit) { sfx('crit'); B.flash = .7; B.shake = 4; tween(200, k => B.shake = 4 * (1 - k)); } else if (sk.k === 'mag' || hits > 1) sfx(t.foe ? 'hit' : 'hurt'); if (r.wk > 0) B.nums.push({ x: t.x, y: t.y - (t.foe ? 36 * t.scale : 32), n: 'Weak!', c: '#ff9a5e', t: 0 }); if (!t.foe) rumble(110, Math.min(1, r.d / t.mhp * 2.5));
+        const miss = sk.k === 'phys' && !sk.sure && !(u.P && u.P.includes('eagle')) && !t.st.sleep && rnd() < clamp(.04 + (t.agi - u.agi) * .006, .02, .18) + (u.st.blind ? .45 : 0) + (t.st.veil ? .35 : 0) + (t.P && (t.P.includes('sleight') || t.P.includes('poise')) ? .12 : 0); if (miss) { num(t, 'Miss', '#ccc'); sfx('miss'); continue; }
+        const r = dmg(u, t, sk); t.hp -= r.d; total += r.d; if (t.hp <= 0 && t.P && t.P.includes('notyet') && !t.saved) { t.hp = t.saved = 1; num(t, 'Not yet!', '#ffd75e', 1); } delete t.st.sleep; t.hit = 1; tween(260, k => t.hit = 1 - k); num(t, r.d, r.crit ? '#ffd75e' : '#fff', r.crit); if (r.crit) { sfx('crit'); B.flash = .7; B.shake = 4; tween(200, k => B.shake = 4 * (1 - k)); } else if (sk.k === 'mag' || hits > 1) sfx(t.foe ? 'hit' : 'hurt'); if (r.wk > 0) B.nums.push({ x: t.x, y: t.y - (t.foe ? 36 * t.scale : 32), n: 'Weak!', c: '#ff9a5e', t: 0 }); if (!t.foe) rumble(110, Math.min(1, r.d / t.mhp * 2.5));
         if (sk.st && t.hp > 0) for (const k in sk.st) if (rnd() < .75) addSt(t, k, sk.st[k]); if (sk.steal && t.hp > 0) doSteal(u, t);
-      } else if (sk.k === 'heal') { const v = sk.fix != null ? sk.fix : sk.pct ? t.mhp * sk.pct : u.mag * sk.p + 12; if (v) heal(t, v); if (sk.mpfix) { t.mp = Math.min(t.mmp, t.mp + sk.mpfix); num(t, 'MP', '#8fd0ff'); } if (sk.cure) for (const k of ['poison', 'sleep', 'slow']) delete t.st[k]; }
-      else if (sk.k === 'cure') { for (const k of ['poison', 'sleep', 'slow']) delete t.st[k]; } else if (sk.k === 'raise') { if (t.hp <= 0) { t.hp = Math.max(1, Math.round(t.mhp * sk.pct)); num(t, t.hp, '#8df08a'); t.ct = 60; } } else if (sk.k === 'st') { for (const k in sk.st) if (rnd() < (sk.acc || 1)) addSt(t, k, sk.st[k]); else num(t, 'Resist', '#ccc'); } else if (sk.k === 'steal') doSteal(u, t);
+      } else if (sk.k === 'heal') { const v = sk.fix != null ? sk.fix : sk.pct ? t.mhp * sk.pct : u.mag * sk.p + 12; if (v) heal(t, v); if (sk.mpfix) { t.mp = Math.min(t.mmp, t.mp + sk.mpfix); num(t, 'MP', '#8fd0ff'); } if (sk.cure) for (const k of AIL) delete t.st[k]; }
+      else if (sk.k === 'tame') { if (t.boss) num(t, 'Too proud', '#ccc'); else if (t.hp > t.mhp * .35) num(t, 'Too strong', '#ccc'); else { u.c.beast = t.id; t.hp = 0; toast(`${u.n} tamed ${MON[t.id].n}`, C.gold); sfx('level'); } }
+      else if (sk.k === 'cure') { for (const k of AIL) delete t.st[k]; } else if (sk.k === 'raise') { if (t.hp <= 0) { t.hp = Math.max(1, Math.round(t.mhp * sk.pct)); num(t, t.hp, '#8df08a'); t.ct = 60; } } else if (sk.k === 'st') { for (const k in sk.st) if (rnd() < (sk.acc || 1)) addSt(t, k, sk.st[k]); else num(t, 'Resist', '#ccc'); } else if (sk.k === 'steal') doSteal(u, t);
     }
-    if (sk.party) for (const p of B.p) if (p.hp <= 0) { p.hp = Math.round(p.mhp * .3); num(p, p.hp, '#8df08a'); } if (total && (sk.drain || u.leech)) heal(u, total * (sk.drain || u.leech));
-    await wait(hits > 1 ? 90 : 260); for (const t of L) if (t.hp <= 0 && !(t.foe && t.dis) && sk.k !== 'raise') await kill(t);
+    if (sk.party) for (const p of B.p) if (p.hp <= 0) { p.hp = Math.round(p.mhp * .3); num(p, p.hp, '#8df08a'); } if (total && (sk.drain || u.leech)) heal(u, total * (sk.drain || u.leech)); if (total && sk.spread) for (const p of alive(B.p)) heal(p, total * sk.spread); if (total && sk.k === 'phys' && has('flow')) heal(u, total * .12);
+    await wait(hits > 1 ? 90 : 260); for (const t of L) if (t.hp <= 0 && !(t.foe && t.dis) && sk.k !== 'raise') { fell++; await kill(t); }
     if (sk.k === 'phys' && u.foe && u.hp > 0) for (const t of L) if (t.hp > 0 && t.P.includes('riposte') && rnd() < .4) { B.msg = 'Riposte'; t.pose = 'swing0'; t.sw = 1; const r = dmg(t, u, { k: 'phys', p: .8 }); addFx('slash', u.x, u.y - 22 * u.scale); sfx('hit'); u.hp -= r.d; num(u, r.d); await wait(300); t.pose = 'left0'; if (u.hp <= 0) await kill(u); }
   }
+  if (fell && has('zan')) u.ct *= .35;
   B.msg = ''; if (hero) { u.pose = 'left0'; u.sw = null; } tween(130, t => { u.dx = (hero ? -10 : 12) * (1 - t); }); await wait(140);
 }
 const stealTable = lv => lv < 7 ? ['potion', 'potion', 'remedy', 'oil'] : lv < 15 ? ['potion', 'hipotion', 'ether', 'oil', 'feather'] : ['hipotion', 'ether', 'ether', 'feather', 'tent', 'elixir'];
@@ -139,12 +158,12 @@ async function victory(o) {
   for (const e of B.e) if (rnd() < (scav ? .24 : .14)) { const id = rnd.pick(stealTable(e.lv)); drops.push(id); give(id); } G.gold += gold; G.kills += B.e.length; const names = B.e.map(e => e.id);
   B.msg = 'Victory!'; const lines = [`${xp} experience   ${gold} gold   ${jp} job points`]; if (drops.length) lines.push('Found ' + drops.map(d => IT[d].n).join(', ') + '.');
   await wait(500); await say(lines.join('\n')); let lvd = false; for (const c of G.party) { const p = B.p.find(p => p.c === c); if (c.hp <= 0) continue; const o_ = c.lv, u = gainXp(c, xp), j = gainJp(c, Math.round(jp * (p.P.includes('trav') ? 1.5 : 1))); const t = []; if (u) t.push(`${c.n} reached level ${o_ + u}!`); if (j.lv) t.push(`${c.n}: ${c.job} level ${j.lv}! Learned ${j.new.map(skName).join(', ')}.`); if (t.length) { sfx('level'); await say(t.join('\n')); } p.hp = c.hp; p.mhp = stats(c).mhp; }
-  B.msg = ''; for (const n of names) if (n) onKill(n); bondKills(names);
+  await newJobs(); B.msg = ''; for (const n of names) if (n) onKill(n); bondKills(names);
 }
 const onKill = id => { for (const q of G.quests) if (q.mon === id && q.s === 'on' && ++q.have >= q.need) { q.s = 'ready'; toast(qRep(q) ? qSee(q) : 'Bounty complete: return to ' + townOf(q.town).n, C.gold); sfx('quest'); } };
 
 // ---------- Battle drawing ----------
-const STI = { poison: ['P', '#c98cff'], sleep: ['Z', '#8fd0ff'], slow: ['S', '#b0b0b0'], haste: ['H', '#ff9a5e'], shield: ['D', '#ffd75e'], regen: ['R', '#8df08a'], guard: ['G', '#fff'] };
+const STI = { blind: ['B', '#c8b070'], weak: ['W', '#ff8a8a'], stop: ['X', '#b8ecff'], veil: ['V', '#a0a8ff'], poison: ['P', '#c98cff'], sleep: ['Z', '#8fd0ff'], slow: ['S', '#b0b0b0'], haste: ['H', '#ff9a5e'], shield: ['D', '#ffd75e'], regen: ['R', '#8df08a'], guard: ['G', '#fff'] };
 const WCOL = { sword: STEEL, dagger: STEEL, spear: WOOD, staff: WOOD, rod: WOOD, bow: WOOD, harp: GOLD };
 // the ground is redrawn row by row, so near rows slide further than far ones as the camera drifts
 let bCam = 0; const camOff = y => Math.round(SET.view === 2 ? 0 : bCam * (y < 64 ? .12 : .16 + .84 * (y - 64) / 88));
@@ -162,7 +181,7 @@ function drawBattle(dt) {
   for (const p of [...B.p].sort((a, b) => a.y - b.y)) { // the leader stands nearest the screen
     g.save(); g.translate(camOff(p.y), 0); const x = Math.round(p.x + (p.dx || 0) + (p.hit ? Math.sin(p.hit * 25) * 2 : 0)), y = Math.round(p.y - (p.air || 0)); g.fillStyle = 'rgba(12,8,30,.35)'; g.beginPath(); g.ellipse(p.x + (p.dx || 0), p.y, 8, 2.5, 0, 0, 7); g.fill();
     if (p.hp <= 0) { const c = hero(p.c, 'left0'); g.save(); g.translate(x, p.y - 4); g.rotate(Math.PI / 2); g.drawImage(c, -16, -30); g.restore(); g.restore(); continue; }
-    const low = p.hp < p.mhp * .25 || p.st.sleep || p.st.poison, ps = p.vic ? (Math.floor(now / 260) % 2 ? 'cast0' : 'left0') : p.pose !== 'left0' ? p.pose : p.st.guard || low ? 'kneel0' : 'left0', c = hero(p.c, ps); if (ps === 'swing0' || (p.sw != null)) weapon(p, x - 16 + c.hand[0], y - 48 + c.hand[1]); g.drawImage(c, x - 16, y - 48); if (p.hit > .5) { g.globalCompositeOperation = 'lighter'; g.drawImage(c, x - 16, y - 48); g.globalCompositeOperation = 'source-over'; }
+    const low = p.hp < p.mhp * .25 || p.st.sleep || p.st.poison, ps = p.vic ? (Math.floor(now / 260) % 2 ? 'cast0' : 'left0') : p.pose !== 'left0' ? p.pose : p.st.guard || p.wait || low ? 'kneel0' : 'left0', c = hero(p.c, ps); if (ps === 'swing0' || (p.sw != null)) weapon(p, x - 16 + c.hand[0], y - 48 + c.hand[1]); g.drawImage(c, x - 16, y - 48); if (p.hit > .5) { g.globalCompositeOperation = 'lighter'; g.drawImage(c, x - 16, y - 48); g.globalCompositeOperation = 'source-over'; }
     let k = 0; for (const s in p.st) if (STI[s]) outlined(STI[s][0], x + 10 + k++ * 6, y - 38, STI[s][1], 0); g.restore();
   }
   for (const f of B.fx) { f.t += dt; if (f.t > 0) { g.save(); g.translate(camOff(f.y + 14), 0); drawFx(f); g.restore(); } } B.fx = B.fx.filter(f => f.t < f.d);
@@ -179,7 +198,8 @@ function drawBattle(dt) {
 function weapon(p, x, y) /* x, y: the hand */ { const w_ = IT[p.c.w]; if (!w_ || w_.ty === 'fist') return; const s = p.sw == null ? 0 : p.sw, a = lerp(-2.4, -3.5, s), hx = x, hy = y, L = { sword: 15, dagger: 9, spear: 21, staff: 16, rod: 13 }[w_.ty]; g.save(); if (L) { for (let i = 0; i <= L; i++) for (const [o, c] of [[1, OUTL], [-1, OUTL], [0, i < 3 ? GOLD[2] : w_.ty === 'spear' && i < 15 || w_.ty === 'staff' || w_.ty === 'rod' ? WOOD[3] : gearCol(p.c.w)[4]]]) { g.fillStyle = css(c); g.fillRect(Math.round(hx + Math.cos(a) * i + (o ? Math.sin(a) * o : 0)), Math.round(hy - Math.sin(a) * -i + (o ? Math.cos(a) * o : 0)), 1, 1); } if (w_.ty === 'staff' || w_.ty === 'rod') { g.fillStyle = css(gearCol(p.c.w)[3]); g.fillRect(Math.round(hx + Math.cos(a) * L) - 1, Math.round(hy + Math.sin(a) * L) - 1, 3, 3); } } else { g.drawImage(ICON[w_.ty], hx - 7, hy - 7, 14, 14); } g.restore(); }
 function drawFx(f) {
   const t = f.t / f.d, { x, y } = f, S = f.s || 1, px = (a, b, s, c) => { g.fillStyle = c; g.fillRect(Math.round(x + a * S), Math.round(y + b * S), Math.ceil(s * S), Math.ceil(s * S)); };
-  if (f.k === 'slash') { const n = 16; for (let i = 0; i < n; i++) { const q = i / n; if (q < t * 1.6 && q > t * 1.6 - .7) { const a = lerp(22, -22, q), b = lerp(-22, 20, q) - Math.sin(q * 3) * 6; px(a, b, 4 - Math.abs(q - .5) * 5, '#fff'); px(a + 2, b + 2, 2, '#9fd8ff'); } } }
+  if (f.k === 'beast') { const c = monSprite(f.art, f.pal, monScale(f.art)), q = Math.min(1, t * 2), X = lerp(200, 90, q * q), a = t > .7 ? (1 - t) / .3 : Math.min(1, t * 6); g.globalAlpha = a; g.save(); g.translate(Math.round(X), Math.round(y - c.height - Math.sin(q * Math.PI) * 14)); g.scale(-1, 1); g.drawImage(c, -c.width / 2, 0); g.restore(); g.globalAlpha = 1; }
+  else if (f.k === 'slash') { const n = 16; for (let i = 0; i < n; i++) { const q = i / n; if (q < t * 1.6 && q > t * 1.6 - .7) { const a = lerp(22, -22, q), b = lerp(-22, 20, q) - Math.sin(q * 3) * 6; px(a, b, 4 - Math.abs(q - .5) * 5, '#fff'); px(a + 2, b + 2, 2, '#9fd8ff'); } } }
   else if (f.k === 'claw') { for (let j = -1; j < 2; j++) for (let i = 0; i < 12; i++) { const q = i / 12; if (q < t * 1.6 && q > t * 1.6 - .8) px(lerp(-14, 12, q) + j * 8, lerp(-14, 14, q), 2.4, i % 2 ? '#fff' : '#ffb0a0'); } }
   else if (f.k === 'arrow') { const q = Math.min(1, t * 1.5); for (let i = 0; i < 9; i++) px(lerp(110, 0, q) + i * 2, lerp(-26, 0, q) - i * .5, 2, i < 2 ? '#fff' : '#c89050'); if (q === 1) for (let i = 0; i < 6; i++) px(Math.cos(i) * t * 14, Math.sin(i) * t * 14, 2, '#fff'); }
   else if (f.k === 'fire') { for (let i = 0; i < 26; i++) { const p = (t * 1.4 + hash(i, 1)) % 1, a = (hash(i, 2) - .5) * 34 * (1 - p * .5); px(a + Math.sin(p * 9 + i) * 3, 20 - p * 46, 7 * (1 - p) * Math.min(1, (1 - t) * 3) + 1, ['#fff6b0', '#ffcf4a', '#ff8a2a', '#d83a20'][Math.min(3, p * 4 | 0)]); } }

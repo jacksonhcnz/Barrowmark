@@ -27,13 +27,15 @@ Books, treasure maps and the journal's library are in `js/books.js`: add an entr
 
 Job trials (masters, unique job gear that scales with party level) are in the same file under `TRIAL` and `relic`.
 
-A new game asks for a name (`nameEntry`) and a first job (`jobEntry`; `FIRSTJOBS` in `js/data.js` are open from the start), and starts with one person. Bram, Sorrel and Odo wait in Hearthwick, Saltmere and Highgarde and can be recruited (`MATES`), all in `js/factions.js`. Look people up with `kid(c)`, not by their name, since the player chooses it. Foes are gentler for small parties (`FEWHP`, `FEWATK` in `js/battle.js`).
+A new game asks for a name (`nameEntry`) and starts with one person, a Freelancer. Bram, Sorrel and Odo wait in Hearthwick, Saltmere and Highgarde and can be recruited (`MATES`), all in `js/factions.js`. Look people up with `kid(c)`, not by their name, since the player chooses it. Foes are gentler for small parties (`FEWHP`, `FEWATK` in `js/battle.js`).
 
 Companion stories, the play clock and the completion count are in `js/bonds.js`. Each of the three companions has three chapters in `BOND`; `need` lists what unlocks one (minutes together, nights rested, foes beaten, towns visited, books read). `G.play` counts everything except the title screen. `progress` lists what goes into the completion percentage and how much each part weighs.
 
 Creature sizes are in `SIZE` in `js/art.js`, as a multiple of a person's height. The field and battles both use them through `monScale`, so nothing changes size between the two.
 
 Every building in town can be entered. Rooms are in `js/rooms.js`: `buildRoom` lays out each kind, `FURN` holds the furniture as lists of boxes that both views draw, and `HOMELINES` is what people at home say. Inside a room `F.mode` is still `town` and `F.map.room` is the door you came through.
+
+Jobs are in `JOBS` in `js/data.js`. One with `req` opens for a single person once they have those job levels (Freelancer 5 opens the five base jobs); one without is in a job stone (`job` in `DUN`) and opens for everyone. The job screen lists only jobs that are open or named by a book that has been read (`job` in `BOOKS`), see `jobList` in `js/battle.js`.
 
 ## Android app
 
