@@ -33,6 +33,8 @@ Companion stories, the play clock and the completion count are in `js/bonds.js`.
 
 Creature sizes are in `SIZE` in `js/art.js`, as a multiple of a person's height. The field and battles both use them through `monScale`, so nothing changes size between the two.
 
+Every building in town can be entered. Rooms are in `js/rooms.js`: `buildRoom` lays out each kind, `FURN` holds the furniture as lists of boxes that both views draw, and `HOMELINES` is what people at home say. Inside a room `F.mode` is still `town` and `F.map.room` is the door you came through.
+
 ## Android app
 
 `android/build.sh` bundles the game into an offline app for Android phones and handhelds; its header lists what to install and how to run it. The signing key is kept out of this repository.
