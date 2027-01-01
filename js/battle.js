@@ -3,15 +3,18 @@
 let G = null; // the saved game
 const skillAt = j => JOBS[j].at || SKILL_AT;
 const jobLv = (c, j = c.job) => { const p = c.jp[j] || 0; let l = 1; while (l < MAXJOB && p >= jpFor(l + 1)) l++; return l; };
+const mastered = (c, j) => (c.jp[j] || 0) >= jpFor(MAXJOB) ? 2 : (c.jp[j] || 0) >= jpFor(MASTER_LV) ? 1 : 0, // 2 is epic
+  masteryOf = (c, k) => Object.keys(c.jp).reduce((a, j) => a + [0, 1, EPIC][mastered(c, j)] * (MASTERY[j][k] || 0), 0);
+const masteryText = (j, m = 1) => Object.keys(MASTERY[j]).map(k => MNAME[k]).join(', ') + ` +${Math.round(Object.values(MASTERY[j])[0] * 100 * [0, 1, EPIC][m])}%`;
 const learned = (c, j) => (j in c.jp) ? JOBS[j].lv.filter((_, i) => jobLv(c, j) >= skillAt(j)[i]).flat() : [];
 const skillsOf = (c, j) => learned(c, j).filter(s => s[0] !== '*');
 const passivesOf = c => { const s = learned(c, c.job).filter(s => s[0] === '*').map(s => s.slice(1)); if (c.pas) s.push(c.pas); return s; };
 function stats(c) {
-  const J = JOBS[c.job], b = HEROES.find(h => h[0] === kid(c))[2], f = (c.lv + 8) / 12, L = c.lv, P = passivesOf(c), has = p => P.includes(p), W_ = IT[c.w] || { atk: 2, mag: 2 }, A = IT[c.a] || { def: 0, mdf: 0 }, X = IT[c.c] || {}, s = J.s, jg = 1 + (jobLv(c) - 1) * .0025, ex = k => (X[k] || 0) + (W_[k] || 0) + (A[k] || 0);
+  const J = JOBS[c.job], b = HEROES.find(h => h[0] === kid(c))[2], f = (c.lv + 8) / 12, L = c.lv, P = passivesOf(c), has = p => P.includes(p), W_ = IT[c.w] || { atk: 2, mag: 2 }, A = IT[c.a] || { def: 0, mdf: 0 }, X = IT[c.c] || {}, s = J.s, jg = 1 + (jobLv(c) - 1) * .0025, gear = k => (X[k] || 0) + (W_[k] || 0) + (A[k] || 0), ex = k => gear(k) + masteryOf(c, k);
   const hp = 1 + (has('stalwart') ? .2 : 0) + (has('pack') ? .12 : 0) + ex('hp'), mp = 1 + (has('serene') ? .3 : 0) + (has('astral') ? .25 : 0) + ex('mp');
   return {
     mhp: Math.round((38 + L * 14 + .12 * L * L) * b[2] * s[2] * hp * jg), mmp: Math.round((12 + L * 3.4) * b[3] * s[3] * mp), atk: Math.round((W_.atk + 10 * f * b[0] * s[0]) * jg * (1 + (has('dheart') ? .15 : 0) + (has('calm') ? .1 : 0) + (has('mixed') ? .08 : 0) + (has('regal') ? .18 : 0) + (has('allround') ? .06 : 0) + ex('str'))), mag: Math.round((W_.mag + 10 * f * b[3] * s[3]) * jg * (1 + (has('focus') ? .2 : 0) + (has('mixed') ? .12 : 0) + (has('astral') ? .18 : 0) + (has('allround') ? .06 : 0) + ex('ma'))),
-    def: Math.round((A.def + (X.def || 0) + 5 * f * b[2] * s[2]) * (has('tough') ? 1.25 : 1) * (has('regal') ? 1.18 : 1)), mdf: Math.round((A.mdf + 5 * f * b[3] * s[3]) * (has('sguard') ? 1.4 : 1) * (has('calm') ? 1.2 : 1)), agi: (10 + L * .2) * b[1] * s[1] * (1 + (has('fleet') ? .25 : 0) + (has('pack') ? .12 : 0) + (has('poise') ? .1 : 0) + (has('allround') ? .06 : 0) + ex('agi')), crit: .06 + (has('fury') ? .2 : 0) + (has('eagle') ? .12 : 0) + (has('keen') ? .16 : 0) + (has('lucky') ? .08 : 0) + ex('crit'), el: W_.el, im: [...(X.im || []), ...(A.im || [])], res: X.res, leech: X.leech, P
+    def: Math.round((A.def + (X.def || 0) + 5 * f * b[2] * s[2]) * (has('tough') ? 1.25 : 1) * (has('regal') ? 1.18 : 1) * (1 + masteryOf(c, 'def'))), mdf: Math.round((A.mdf + 5 * f * b[3] * s[3]) * (has('sguard') ? 1.4 : 1) * (has('calm') ? 1.2 : 1) * (1 + masteryOf(c, 'mdf'))), agi: (10 + L * .2) * b[1] * s[1] * (1 + (has('fleet') ? .25 : 0) + (has('pack') ? .12 : 0) + (has('poise') ? .1 : 0) + (has('allround') ? .06 : 0) + ex('agi')), crit: .06 + (has('fury') ? .2 : 0) + (has('eagle') ? .12 : 0) + (has('keen') ? .16 : 0) + (has('lucky') ? .08 : 0) + ex('crit'), el: W_.el, im: [...(X.im || []), ...(A.im || [])], res: X.res, leech: X.leech, P
   };
 }
 const jobReq = j => JOBS[j].req, metReq = (c, j) => (taught() || !BASEJOBS.includes(j)) && Object.entries(jobReq(j)).every(([k, l]) => k in c.jp && jobLv(c, k) >= l);
@@ -39,7 +42,8 @@ function catchUp(c) {
   const t = TLV.filter(l => l <= L).length - 1; for (const [k, id] of [['w', JOBS[c.job].w[0] + t], ['a', JOBS[c.job].a + t]]) if (!c[k] || worth(IT[id]) > worth(IT[c[k]])) { give(id); equip(c, k, id); }
   const n = stats(c); c.hp = n.mhp; c.mp = n.mmp;
 }
-function gainJp(c, n) { const o = jobLv(c); c.jp[c.job] = Math.min(jpFor(MAXJOB), (c.jp[c.job] || 0) + n); const l = jobLv(c); const out = []; JOBS[c.job].lv.forEach((a, i) => { const n = skillAt(c.job)[i]; if (n > o && n <= l) out.push(...a); }); return { lv: l > o ? l : 0, new: out }; }
+function gainJp(c, n) { const o = jobLv(c), m = mastered(c, c.job); c.jp[c.job] = Math.min(jpFor(MAXJOB), (c.jp[c.job] || 0) + n); const l = jobLv(c); const out = []; JOBS[c.job].lv.forEach((a, i) => { const n = skillAt(c.job)[i]; if (n > o && n <= l) out.push(...a); }); return { lv: l > o ? l : 0, new: out, mas: mastered(c, c.job) > m }; }
+async function sayMastery(c) { sfx('holy'); const m = mastered(c, c.job); await say(`${m > 1 ? `Epic Mastery! Nobody living knows more about being a ${c.job} than ${c.n}.` : `${c.n} has mastered the ${c.job} job!`}\n${masteryText(c.job, m)}, for good, in every job.`); }
 const skName = s => s[0] === '*' ? PAS[s.slice(1)][0] : SK[s].n;
 
 // ---------- Battle ----------
@@ -159,7 +163,7 @@ async function victory(o) {
   music('win'); for (const p of B.p) if (p.hp > 0) p.vic = 1; const scav = B.p.some(p => p.P.includes('scav')), xp = B.e.reduce((a, e) => a + e.xp, 0), gold = Math.round(B.e.reduce((a, e) => a + e.gold, 0) * (scav ? 1.5 : 1) * EARN), jp = B.e.reduce((a, e) => a + (e.boss ? (e.boss.main ? 26 : 16) : 2), 1), drops = [];
   for (const e of B.e) if (rnd() < (scav ? .24 : .14)) { const id = rnd.pick(stealTable(e.lv)); drops.push(id); give(id); } G.gold += gold; G.kills += B.e.length; const names = B.e.map(e => e.id);
   B.msg = 'Victory!'; const lines = [`${xp} experience   ${gold} gold   ${jp} job points`]; if (drops.length) lines.push('Found ' + drops.map(d => IT[d].n).join(', ') + '.');
-  await wait(500); await say(lines.join('\n')); let lvd = false; for (const c of G.party) { const p = B.p.find(p => p.c === c); if (c.hp <= 0) continue; const o_ = c.lv, u = gainXp(c, xp), j = gainJp(c, Math.round(jp * (p.P.includes('trav') ? 1.5 : 1))); const t = []; if (u) t.push(`${c.n} reached level ${o_ + u}!`); if (j.new.length) t.push(`${c.n}: ${c.job} level ${j.lv}! Learned ${j.new.map(skName).join(', ')}.`); else if (j.lv) toast(`${c.n}: ${c.job} level ${j.lv}`, C.blu); if (t.length) { sfx('level'); await say(t.join('\n')); } p.hp = c.hp; p.mhp = stats(c).mhp; }
+  await wait(500); await say(lines.join('\n')); let lvd = false; for (const c of G.party) { const p = B.p.find(p => p.c === c); if (c.hp <= 0) continue; const o_ = c.lv, u = gainXp(c, xp), j = gainJp(c, Math.round(jp * (p.P.includes('trav') ? 1.5 : 1))); const t = []; if (u) t.push(`${c.n} reached level ${o_ + u}!`); if (j.new.length) t.push(`${c.n}: ${c.job} level ${j.lv}! Learned ${j.new.map(skName).join(', ')}.`); else if (j.lv && !j.mas) toast(`${c.n}: ${c.job} level ${j.lv}`, C.blu); if (t.length) { sfx('level'); await say(t.join('\n')); } if (j.mas) await sayMastery(c); p.hp = c.hp; p.mhp = stats(c).mhp; }
   await newJobs(); B.msg = ''; for (const n of names) if (n) onKill(n); bondKills(names);
 }
 const onKill = id => { for (const q of G.quests) if (q.mon === id && q.s === 'on' && ++q.have >= q.need) { q.s = 'ready'; toast(qRep(q) ? qSee(q) : 'Bounty complete: return to ' + townOf(q.town).n, C.gold); sfx('quest'); } };

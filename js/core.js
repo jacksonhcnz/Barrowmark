@@ -163,6 +163,7 @@ class Menu {
     for (let r = 0; r < this.rows; r++) for (let c = 0; c < this.cols; c++) {
       const i = (r + this.top) * this.cols + c, it = this.items[i]; if (!it) continue; const x = this.x + this.pad + 9 + c * cw, y = y0 + r * this.lh;
       const col = it.off ? C.dim : it.c || C.w; let tx = x; if (it.ic) { icon(it.ic, tx, y - 1); tx += 11; } text(it.t, tx, y, col); if (it.r != null) text(it.r, this.x + (c + 1) * cw - 3 - (this.rows * this.cols < this.items.length ? 8 : 0), y, it.rc || col, 2);
+      if (it.star && i !== this.sel) text('*', x - 7, y, it.star);
       if (i === this.sel) hand(x - 17 + (act && now % 500 < 250 ? 1 : 0), y, !act);
     }
     if (this.top > 0) text('^', this.x + this.w - 11, this.y + 5, C.gold); if ((this.top + this.rows) * this.cols < this.items.length) text('v', this.x + this.w - 11, this.y + this.h - 12, C.gold);

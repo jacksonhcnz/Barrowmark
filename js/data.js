@@ -1,5 +1,5 @@
 'use strict';
-const VERSION = '2.9.1'; // shown on the title screen; android/build.sh checks that the app has the same number
+const VERSION = '2.10.0'; // shown on the title screen; android/build.sh checks that the app has the same number
 // ---------- Data: skills, jobs, gear, monsters, places, story ----------
 // t: e1 one enemy, ea all enemies, p1 one ally, pa all allies, me self, dead fallen ally
 // k: phys (p = multiplier), mag, heal, st (status), and a few special kinds
@@ -126,7 +126,15 @@ const JOBS = {
   Starcaller: { grp: 'Stars', req: { Summoner: 25, 'Time Mage': 25, 'Red Mage': 25 }, s: [.75, 1.1, .95, 1.6], w: ['rod', 'staff'], a: 'robe', lv: [['starshower'], ['nightveil'], ['*astral'], ['eclipse'], ['heavenfall']], d: 'Asks the sky, and the sky comes down.' }
 };
 const BASEJOBS = ['Knight', 'Brawler', 'Thief', 'Cleric', 'Magus'];
-const MAXJOB = 50, FREE_LV = 10, SKILL_AT = [1, 5, 10, 18, 25], jpFor = l => Math.round(4 * (l - 1) + .4 * (l - 1) ** 2); // jpFor: total job points for a job level. 15 takes about 20 fights, 50 about 165
+const MAXJOB = 100, MASTER_LV = 50, EPIC = 3, FREE_LV = 10, SKILL_AT = [1, 5, 10, 18, 25], jpFor = l => l > MASTER_LV ? jpFor(MASTER_LV) + (l - MASTER_LV) * 44 : Math.round(4 * (l - 1) + .4 * (l - 1) ** 2); // jpFor: total job points for a job level. 15 takes about 20 fights, 50 about 165, 100 about 480
+// mastery: what job level MASTER_LV gives a person for good, whatever job they are in. Epic mastery, at MAXJOB, makes it EPIC times as much. str: attack, ma: magic; crit is added, the rest multiply
+const MASTERY = {
+  Freelancer: { str: .02, ma: .02 }, Knight: { def: .04 }, Brawler: { hp: .04 }, Thief: { agi: .03 }, Cleric: { mdf: .04 }, Magus: { ma: .03 },
+  Ranger: { crit: .02 }, Bard: { mp: .04 }, Lancer: { str: .03 }, Summoner: { ma: .02, mp: .02 }, Reaver: { str: .03 }, Runeblade: { str: .02, ma: .02 },
+  Paladin: { hp: .02, def: .02 }, Monk: { hp: .02, mdf: .02 }, Ninja: { str: .02, agi: .02 }, Trickster: { agi: .02, crit: .02 }, 'Red Mage': { ma: .02, mdf: .02 },
+  Beastmaster: { str: .02, hp: .02 }, Dancer: { agi: .02, mp: .02 }, Samurai: { str: .02, crit: .02 }, 'Time Mage': { ma: .02, agi: .02 },
+  Kingsblade: { str: .04, hp: .04 }, Starcaller: { ma: .04, mp: .04 }
+}, MNAME = { str: 'Attack', ma: 'Magic', def: 'Defence', mdf: 'Spirit', agi: 'Agility', hp: 'Max HP', mp: 'Max MP', crit: 'Critical' }, MCOL = ['', '#ffd75e', '#ff9df0'];
 const HEROES = [['Wren', 'Knight', [1.05, 1, 1.05, .95]], ['Bram', 'Brawler', [1.1, .9, 1.1, .85]], ['Sorrel', 'Magus', [.9, 1.05, .9, 1.15]], ['Odo', 'Cleric', [.95, 1, 1, 1.1]]];
 
 const TIER = ['Worn', 'Iron', 'Steel', 'Silver', 'Frostforged', 'Emberglass', 'Barrow', 'Starmetal'], TLV = [1, 3, 7, 11, 15, 20, 25, 30];
