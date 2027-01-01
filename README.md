@@ -39,6 +39,8 @@ Jobs are in `JOBS` in `js/data.js`. One with `req` opens for a single person onc
 
 Job masters are in `TRIAL`: ten in `js/factions.js` and the later twelve in `js/school.js`, which also builds the Lantern School, a small town on a lake island with its own map (`buildIsle`), where the Magus, Red Mage, Summoner, Time Mage and Starcaller masters teach. A master with `room` is indoors. Until somebody has earned or read about a job, its master will not say what they teach.
 
+Books are kept on shelves indoors, in bookcases in caves, and on altars in churches and tombs (`ALTAR` in `js/books.js`). The one that can be read sticks out and glints until it has been read.
+
 ## Android app
 
 `android/build.sh` bundles the game into an offline app for Android phones and handhelds; its header lists what to install and how to run it. The signing key is kept out of this repository.
