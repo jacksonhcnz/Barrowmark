@@ -51,7 +51,7 @@ const masterAt = T => T.room === 'school' ? `in the great hall of ${SCHOOL}` : T
 const MASTERSPOT = { inn: [12, 8], items: [8, 6], hall: [10, 8], 3: [7, 5], 4: [6, 5], 5: [7, 5] };
 function roomMasters(m) { const o = m.room; for (const j in TRIAL) { const T = TRIAL[j]; if (T.town !== m.t.id || T.room == null || (T.room !== o.to && T.room !== o.n)) continue; const [x, y] = T.at || MASTERSPOT[T.room]; m.objs.push({ k: 'npc', x, y, px: x * TS, py: y * TS, solid: 1, dir: 'down', tm: Infinity, hx: x, hy: y, job: j, sp: 0 }); } }
 // what floats over a door: the story, or a master inside who wants a word
-function doorMark(t, o) { if (o.to === 'hall' && (t.id === 'hearth' && (G.main === 0 || G.main === 2) || t.id === 'high' && (G.main === 3 || G.main === 5))) return ['v', '#ffd75e']; for (const j in TRIAL) { const T = TRIAL[j]; if (T.town === t.id && T.room != null && (T.room === o.to || T.room === o.n) && trialMark(j)) return ['v', TCOL]; } return null; }
+function doorMark(t, o) { if (o.to === 'hall' && (learnDone(t) || t.id === 'hearth' && (G.main === 0 || G.main === 2) || t.id === 'high' && (G.main === 3 || G.main === 5))) return ['v', '#ffd75e']; for (const j in TRIAL) { const T = TRIAL[j]; if (T.town === t.id && T.room != null && (T.room === o.to || T.room === o.n) && trialMark(j)) return ['v', TCOL]; } return null; }
 
 // ---- the great hall: six teaching rooms round a corridor, divided by low walls so that you can see over them ----
 const SLATE = R(160, .25, .26), CHALK = R(60, .1, .88), RUNEC = R(185, .8, .66), NAVY = R(232, .45, .4), GLASSB = R(200, .7, .72), SCHOOLW = R(228, .24, .6);

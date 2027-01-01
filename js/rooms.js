@@ -91,4 +91,4 @@ async function serve(o) {
   if (o.serve === 'inn') { await inn(t); seat(m); } else if (o.serve === 'hall') await hall(t); else await shop(t, o.serve); if (c) c.dir = 'down';
 }
 async function benchTalk(o) { const c = (G.bench || []).find(c => kid(c) === o.bench); if (!c) return; catchUp(c); await say(BENCHLINE[o.bench], c.n); if (await ask(null, ['Come with me', 'Stay here for now']) !== 0) return; G.bench = G.bench.filter(q => q !== c); G.party.push(c); seat(F.map); sfx('buff'); toast(`${c.n} is back in the party`, C.gold); save(); }
-const storyAt = t => t.id === 'hearth' && (G.main === 0 || G.main === 2) || t.id === 'high' && (G.main === 3 || G.main === 5) || G.quests.some(q => !qRep(q) && q.s === 'ready' && q.town === t.id);
+const storyAt = t => learnDone(t) || t.id === 'hearth' && (G.main === 0 || G.main === 2) || t.id === 'high' && (G.main === 3 || G.main === 5) || G.quests.some(q => !qRep(q) && q.s === 'ready' && q.town === t.id);

@@ -41,7 +41,7 @@ Job masters are in `TRIAL`: ten in `js/factions.js` and the later twelve in `js/
 
 Elder Maud's second quest, "A Trade of Your Own" (`startLearn`, `learnLook` and `teach` in `js/menus.js`), asks the hero to reach Freelancer level 5 and pays with the four books marked `gift` in `BOOKS`, which are not on any shelf.
 
-Books are kept on shelves indoors, in bookcases in caves, and on altars in churches and tombs (`ALTAR` in `js/books.js`). The one that can be read sticks out and glints until it has been read.
+Books are kept on shelves indoors, on altars in churches and tombs, in bookcases in other ruins and in caves where people have set something up (`LIVED`), and in natural caves in chests (job books) or on tables (`ALTAR` in `js/books.js`). One that can be read glints until it has been read, unless it is in a chest.
 
 ## Android app
 
