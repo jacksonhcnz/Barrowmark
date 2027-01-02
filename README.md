@@ -35,6 +35,8 @@ The world takes about 20 minutes to cross on foot. It is laid out on a small cha
 
 Every town stands in the world at full size, so you walk in and out without a break. `js/village.js` does this, and `OPENTOWN` says where the road meets each town's plan. The same file puts fenced fields round the towns, except in the desert and the snow (`FIELDS`, `CROPS`); fences are solid, with a gateway at each end, and crops and trees can be walked through. The Lantern School, on its island, has no fields.
 
+An airship stands outside Hearthwick (`js/airship.js`). Walk into it to board; in the air nothing blocks it, and it can land on any open, level ground. `SHIPV` and `SHIPFAST` are its speeds.
+
 Signposts, camps, buried chests, shrines and cairns are in `js/wilds.js`. They are worked out from the position, so only the ones that have been used are saved (`G.finds`).
 
 Creature sizes are in `SIZE` in `js/art.js`, as a multiple of a person's height. The field and battles both use them through `monScale`, so nothing changes size between the two.
