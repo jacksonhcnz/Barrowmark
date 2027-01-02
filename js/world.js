@@ -106,8 +106,8 @@ function chunk(cx, cy) {
   }
   chunks.set(key, c); if (chunks.size > 60) chunks.delete(chunks.keys().next().value); return c;
 }
-let mapC = null;
-function worldMap() { if (mapC) return mapC; mapC = mkCanvas(MN, MN); const k = mapC.getContext('2d'), im = k.createImageData(MN, MN); for (let i = 0; i < MN * MN; i++) { const x = i % MN, y = i / MN | 0; let c = GP[CHART.t[i]][CHART.t[i] < 2 ? 2 : 2 + (hash(x, y) > .8 ? 1 : 0)]; if (CHART.o[i] === 1) c = GP[CHART.t[i]][1]; if (CHART.o[i] === 2) c = CHART.o[i - 1] === 2 ? [96, 84, 92] : [170, 156, 150]; im.data.set([...c, 255], i * 4); } k.putImageData(im, 0, 0); return mapC; }
+// the picture of the whole world, drawn from the ground itself by tools/bakemap.js: 24 paces to a pixel, or 6 up close
+const worldMap = near => MAPART[near ? 'near' : 'all'], MAPZ = 4;
 
 // ---------- Shared map object for towns and dungeons ----------
 function newMap(W_, H_, fill = 1) { return { w: W_, h: H_, g: new Uint8Array(W_ * H_).fill(fill), objs: [], solid(x, y) { return x < 0 || y < 0 || x >= this.w || y >= this.h || this.g[y * this.w + x] === 1; } }; }

@@ -37,6 +37,8 @@ Every town stands in the world at full size, so you walk in and out without a br
 
 An airship stands outside Hearthwick (`js/airship.js`). Walk into it to board; in the air nothing blocks it, and it can land on any open, level ground. `SHIPV` and `SHIPFAST` are its speeds.
 
+The world map is a picture made from the ground itself. After changing the land, roads, towns or fields, run `node tools/bakemap.js` (it needs Playwright) to redraw `js/mapart.js`.
+
 Signposts, camps, buried chests, shrines and cairns are in `js/wilds.js`. They are worked out from the position, so only the ones that have been used are saved (`G.finds`).
 
 Creature sizes are in `SIZE` in `js/art.js`, as a multiple of a person's height. The field and battles both use them through `monScale`, so nothing changes size between the two.
