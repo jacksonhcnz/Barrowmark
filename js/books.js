@@ -75,7 +75,7 @@ prop('xmark', 16, 13, s => { s.blob(8, 10, 7, 3, R(28, .4, .34)).limb(4, 2, 1.1,
 
 const shelf = () => G.books || (G.books = {}), bookAt = (id, fl) => Object.keys(BOOKS).filter(b => { const a = BOOKS[b].at; return Array.isArray(a) ? a[0] === id && a[1] === fl : a === id; });
 const digs = () => G ? G.quests.filter(q => q.k === 'map' && q.s === 'on') : [], digAt = (x, y) => digs().find(q => TREASURE[q.at].wx === x && TREASURE[q.at].wy === y);
-function digClue(id) { const T_ = TREASURE[id], t = townOf(T_.near), x = T_.wx - t.wx, y = T_.wy - t.wy, a = x && `${Math.abs(x)} paces ${x < 0 ? 'west' : 'east'}`, b = y && `${Math.abs(y)} paces ${y < 0 ? 'north' : 'south'}`; return `From the gate of ${t.n}, go ${[a, b].filter(Boolean).join(' and ')}.`; }
+function digClue(id) { const T_ = TREASURE[id], t = gateOf(townOf(T_.near)), x = T_.wx - t.x, y = T_.wy - t.y, a = x && `${Math.abs(x)} paces ${x < 0 ? 'west' : 'east'}`, b = y && `${Math.abs(y)} paces ${y < 0 ? 'north' : 'south'}`; return `From ${t.n}, go ${[a, b].filter(Boolean).join(' and ')}.`; }
 
 // ---- the page itself; ok and right turn on, left turns back, cancel closes ----
 const INKC = '#4a2e1c', INKD = '#96724a', PAPER = null;

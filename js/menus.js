@@ -71,7 +71,7 @@ const exIdx = (x, y) => (blockOf(y) >> 2) * 50 + (blockOf(x) >> 2); // the map i
 let fogC = null, fogN = -1;
 function fogMap() { if (fogC && fogN === G.exN) return fogC; fogN = G.exN; fogC = mkCanvas(MN, MN); const k = fogC.getContext('2d'); k.fillStyle = '#c9b182'; k.fillRect(0, 0, MN, MN); for (let y = 0; y < MN; y += 2) for (let x = 0; x < MN; x += 2) { const h = hash(x, y, 5); if (h > .8) { k.fillStyle = h > .9 ? '#d8c296' : '#b89d6e'; k.fillRect(x, y, 2, 2); } } for (let i = 0; i < 2500; i++) if (G.ex[i]) { const x = i % 50 * 4, y = (i / 50 | 0) * 4; k.drawImage(worldMap(), x, y, 4, 4, x, y, 4, 4); } return fogC; }
 async function mapScreen() {
-  const onChart = p => p && { ...p, x: Math.round(p.x / MZ), y: Math.round(p.y / MZ), at: p }, D_ = w.poi.filter(p => G.disc[p.id] || G.marks[p.id]).map(onChart), me = onChart(F.mode === 'world' ? { x: P.x, y: P.y } : { x: F.wx, y: F.wy }), can = F.mode !== 'dun', tq = onChart(qPos(G.quests.find(q => q.id === G.track))); let cx = me.x, cy = me.y, hov = null, moved = 0;
+  const onChart = p => p && { ...p, x: Math.round(p.x / MZ), y: Math.round(p.y / MZ), at: p }, D_ = w.poi.filter(p => G.disc[p.id] || G.marks[p.id]).map(onChart), me = onChart(land() ? { x: WX(), y: WY() } : { x: F.wx, y: F.wy }), can = F.mode !== 'dun', tq = onChart(qPos(G.quests.find(q => q.id === G.track))); let cx = me.x, cy = me.y, hov = null, moved = 0;
   return new Promise(res => {
     const near = () => { hov = null; let b = 6; for (const p of D_) { const d = Math.hypot(p.x - cx, p.y - cy); if (d < b) { b = d; hov = p; } } }; near();
     const o = {

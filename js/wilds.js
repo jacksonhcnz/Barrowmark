@@ -12,7 +12,7 @@ function findIn(cx, cy) {
   const k = cy * 1000 + cx; if (finds.has(k)) return finds.get(k); const q = hash(cx, cy, 601), x0 = cx * FCELL, y0 = cy * FCELL; if (q > .8) { finds.set(k, null); return null; }
   for (let n = 0; n < 5; n++) {
     const x = x0 + 3 + Math.floor(hash(cx, cy, 610 + n) * (FCELL - 6)), y = y0 + 3 + Math.floor(hash(cx, cy, 620 + n) * (FCELL - 6)), i = inW(x, y) ? wi(x, y) : -1; if (i < 0) continue; if (!filled[oi(blockOf(x), blockOf(y))] || !filled[oi(blockOf(x), blockOf(y + 1))]) return null; // not yet: ask again later
-    if (w.t[i] < 2 || w.t[i] >= 8 || w.o[i] === 2 || wSolid(x, y + 1) || wSolid(x - 1, y) && wSolid(x + 1, y) || w.poi.some(p => Math.abs(p.x - x) < 12 && Math.abs(p.y - y) < 12)) continue;
+    if (w.t[i] < 2 || w.t[i] >= 8 || w.o[i] === 2 || wSolid(x, y + 1) || wSolid(x - 1, y) && wSolid(x + 1, y) || vilIn(x, y, 4) || w.poi.some(p => Math.abs(p.x - x) < 12 && Math.abs(p.y - y) < 12)) continue;
     let r = hash(cx, cy, 630), kind = 'cairn'; for (const a in AREA) { if (r < AREA[a]) { kind = a; break; } r -= AREA[a]; } const f = { k: kind, id: k, x, y }; w.o[i] = 0; finds.set(k, f); return f;
   }
   finds.set(k, null); return null;
@@ -28,8 +28,8 @@ function settle(s) { // the first dry, open spot near the road
   if (b) { [s.x, s.y] = b; w.o[wi(s.x, s.y)] = 0; } return s.ok = !!b;
 }
 function findsNear() {
-  const L = []; for (let j = Math.floor((P.y - 26) / FCELL); j <= Math.floor((P.y + 18) / FCELL); j++) for (let i = Math.floor((P.x - 26) / FCELL); i <= Math.floor((P.x + 26) / FCELL); i++) { const f = i >= 0 && j >= 0 && findIn(i, j); if (f && Math.abs(f.x - P.x) < 26 && Math.abs(f.y - P.y) < 24) L.push(f); }
-  for (const s of signposts()) if (Math.abs(s.x - P.x) < 34 && Math.abs(s.y - P.y) < 34 && settle(s)) L.push(s); return L;
+  const X = WX(), Y = WY(), L = []; for (let j = Math.floor((Y - 26) / FCELL); j <= Math.floor((Y + 18) / FCELL); j++) for (let i = Math.floor((X - 26) / FCELL); i <= Math.floor((X + 26) / FCELL); i++) { const f = i >= 0 && j >= 0 && findIn(i, j); if (f && Math.abs(f.x - X) < 26 && Math.abs(f.y - Y) < 24) L.push(f); }
+  for (const s of signposts()) if (Math.abs(s.x - X) < 34 && Math.abs(s.y - Y) < 34 && settle(s)) L.push(s); return L;
 }
 const findAt = (x, y) => findsNear().find(f => f.x === x && f.y === y);
 const CAMPREST = 600000, findOpen = f => f.k === 'chest' || f.k === 'shrine' ? !G.finds[f.id] : f.k === 'camp' ? !(G.time - G.finds[f.id] < CAMPREST) : true, findArt = f => f.k === 'chest' ? (G.finds[f.id] ? 'chestO' : 'chest') : f.k === 'sign' ? 'signpost' : f.k;

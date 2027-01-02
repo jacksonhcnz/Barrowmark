@@ -11,7 +11,7 @@ const wi = (x, y) => y * N + x, inW = (x, y) => x >= 0 && y >= 0 && x < N && y <
 const wSolid = (x, y) => { if (!inW(x, y)) return true; const i = wi(x, y); return w.t[i] < 2 || w.o[i] === 2; };
 const START = { x: 0, y: 0 };
 // a town on the world map is three tiles wide and two deep, and every one of them leads in
-const poiAt = (x, y) => w.at[wi(x, y)] || w.poi.find(p => p.k === 'town' && Math.abs(p.x - x) < 2 && (p.y === y || p.y - 1 === y));
+const poiAt = (x, y) => w.at[wi(x, y)] || w.poi.find(p => p.k === 'town' && !OPENTOWN[p.id] && Math.abs(p.x - x) < 2 && (p.y === y || p.y - 1 === y));
 const LAND = [[.4, .54, 0], [.6, .44, 0], [.22, .42, 0], [.3, .82, 1], [.18, .72, 1], [.76, .78, 2], [.62, .84, 2], [.42, .14, 3], [.24, .18, 3], [.84, .26, 4], [.86, .42, 4]], WOODS = [.575, .56, .69, .59, .64];
 // the shape of the land at a point on the chart: region, ground and mountain. d is a little fine noise, for ragged edges up close
 function lay(x, y, d) {
@@ -49,7 +49,7 @@ function genWorld() {
   placeTreasure(reach); placeIsle(road);
   // from chart squares to paces; off the middle of the square, so that nothing stands in rows
   const pace = (v, i, a) => v * MZ + Math.round((hash(i, v, a) - .5) * 12); w.poi.forEach((p, i) => { const own = p.k === 'town' ? townOf(p.id) : p.k === 'dun' ? dun(p.id) : null, town = p.k === 'town'; p.x = town ? p.x * MZ : pace(p.x, i, 31); p.y = town ? p.y * MZ : pace(p.y, i, 32); if (own) { own.mx = own.wx; own.wx = p.x; own.wy = p.y; } w.at[wi(p.x, p.y)] = p; spot(p.x, p.y, town ? 8 : 3); });
-  Object.values(TREASURE).forEach((t, i) => { t.wx = pace(t.wx, i, 33); t.wy = pace(t.wy, i, 34); spot(t.wx, t.wy, 2); }); smoothLanes(); START.x = TOWNS[0].wx; START.y = TOWNS[0].wy + 1;
+  Object.values(TREASURE).forEach((t, i) => { t.wx = pace(t.wx, i, 33); t.wy = pace(t.wy, i, 34); spot(t.wx, t.wy, 2); }); layVillages(); smoothLanes(); START.x = VILS[0].ox + 15; START.y = VILS[0].oy + VILS[0].h + 1;
 }
 // ---- the ground on foot: the same land as the chart, filled in a block at a time around the party ----
 const lanes = new Map(), lanesAt = new Map(), spotsAt = new Map(), filled = new Uint8Array(MN * MN), blockOf = v => Math.floor(v / MZ);
@@ -71,7 +71,7 @@ function fill(bx, by) {
     if (t > 1 && t !== T.SAND) { if (q.m && !(fx & 3) && Math.abs(fbm(x / 34, y / 34, 520, 3) - .5) > .028) o = 2; else { const big = fbm(x / MZ / 9, y / MZ / 9, 150, 3) - WOODS[r], g_ = fbm(x / 11, y / 11, 540, 3); if (hash(x, y, 5) < (big > 0 ? g_ > .44 ? .66 : .05 : g_ > (r === 2 ? .7 : .62) ? .4 : .012)) o = 1; } }
     if (L) { const z = toLane(L, x + (noise(x / 11, y / 11, 560) - .5) * 7, y + (noise(x / 11, y / 11, 570) - .5) * 7); if (z < 1.7) { t = t < 2 ? T.BRIDGE : T.ROAD; o = 0; } else if (z < 4 && o && (o === 2 || hash(x, y, 6) < .7)) o = 0; }
     for (const [a, b, e] of S) if (Math.hypot(x - a, y - b) <= e + .3) { if (o) o = 0; if (t < 2) t = RT[RK[r]]; }
-    w.t[i] = t; w.o[i] = o; w.r[i] = r;
+    const V = vilIn(x, y, 6); if (V) { t = vilGround(V, x, y, t); if (t === T.ROAD || vilIn(x, y)) o = 0; } w.t[i] = t; w.o[i] = o; w.r[i] = r;
   }
 }
 // everything in sight at once; then one block at a time further out, so that walking never has to wait
@@ -100,7 +100,7 @@ function chunk(cx, cy) {
   c = mkCanvas(S, S); const k = c.getContext('2d'), im = k.createImageData(S, S); for (let y = 0, i = 0; y < S; y++) for (let x = 0; x < S; x++, i += 4) { const q = groundCol(buf[(y + m) * L + x + m], x0 + x, y0 + y, gt); im.data[i] = q[0]; im.data[i + 1] = q[1]; im.data[i + 2] = q[2]; im.data[i + 3] = 255; } k.putImageData(im, 0, 0);
   for (let ty = cy * CK - 1; ty < cy * CK + CK + 2; ty++) for (let tx = cx * CK - 2; tx < cx * CK + CK + 2; tx++) {
     if (!inW(tx, ty)) continue; const i = wi(tx, ty), px = tx * TS + 8 - x0, py = ty * TS + 16 - y0, o = w.o[i], h = hash(tx, ty, 3);
-    if (o) { k.fillStyle = 'rgba(16,12,40,.28)'; k.beginPath(); k.ellipse(px + 2, py - 2, o === 2 ? 14 : 8, 3.5, 0, 0, 7); k.fill(); } if (o === 1) drawP(treeOf(tx, ty), px + (hash(tx, ty, 6) - .5) * 5, py + 1, k); else if (o === 2) drawP('mt_' + RK[w.r[i]] + Math.floor(h * 3), px + (hash(tx, ty, 6) - .5) * 4, py + 3, k); else if (w.t[i] === T.GRASS && h > .955) drawP('flower', px, py, k);
+    if (o) { k.fillStyle = 'rgba(16,12,40,.28)'; k.beginPath(); k.ellipse(px + 2, py - 2, o === 2 ? 14 : 8, 3.5, 0, 0, 7); k.fill(); } if (o === 1) drawP(treeOf(tx, ty), px + (hash(tx, ty, 6) - .5) * 5, py + 1, k); else if (o === 2) drawP('mt_' + RK[w.r[i]] + Math.floor(h * 3), px + (hash(tx, ty, 6) - .5) * 4, py + 3, k); else if (w.t[i] === T.GRASS && h > .955 && !vilWall(tx, ty)) drawP('flower', px, py, k);
     const p = w.at[i]; if (p) { k.fillStyle = 'rgba(16,12,40,.3)'; k.beginPath(); k.ellipse(px + 2, py - 2, 15, 4, 0, 0, 7); k.fill(); drawP(p.art, px, py + 2, k); }
   }
   chunks.set(key, c); if (chunks.size > 60) chunks.delete(chunks.keys().next().value); return c;
@@ -117,16 +117,17 @@ const HOUSE = (rf, wall, door = true, sign) => { const c = mkCanvas(68, 66), k =
 const ROOFS = { vale: [R(8, .55, .44), R(210, .4, .42), R(30, .5, .42)], mire: [R(75, .35, .34), R(95, .3, .3), R(50, .35, .36)], dune: [R(20, .5, .54), R(190, .4, .44), R(38, .5, .6)], frost: [R(205, .3, .88), R(205, .3, .84), R(205, .3, .9)], ash: [R(340, .3, .32), R(12, .5, .34), R(270, .2, .34)] };
 function buildTown(t) {
   if (t.isle) return buildIsle(t);
-  const m = newMap(30, 26, 0), rg = mkRng(SEED + t.mx * 7), reg = t.r, S = TS, gk = RT[reg]; m.t = t; m.sx = 15; m.sy = 23;
+  const m = newMap(30, 26, 0), rg = mkRng(SEED + t.mx * 7), reg = t.r, S = TS, gk = RT[reg], open = OPENTOWN[t.id]; m.t = t; if (open) { m.open = 1; m.ox = t.wx - open[0]; m.oy = t.wy - open[1]; } m.sx = 15; m.sy = 23;
   const path = new Uint8Array(m.w * m.h), P = (x, y) => { if (x >= 0 && y >= 0 && x < m.w && y < m.h) path[y * m.w + x] = 1; };
   for (let y = 7; y < 26; y++) { P(14, y); P(15, y); } for (let x = 3; x < 27; x++) { P(x, 9); P(x, 10); P(x, 17); P(x, 18); } for (let y = 9; y < 18; y++) for (let x = 11; x < 19; x++) P(x, y);
-  const c = m.c = mkCanvas(m.w * S, m.h * S), k = c.getContext('2d'), im = k.createImageData(c.width, c.height), gt = (x, y) => { const j = ((y & 63) * JN + (x & 63)) * 2, a = clamp((x + jt[j] * .5) >> 4, 0, m.w - 1), b = clamp((y + jt[j + 1] * .5) >> 4, 0, m.h - 1); return path[b * m.w + a] ? 8 : gk; };
-  for (let y = 0, i = 0; y < c.height; y++) for (let x = 0; x < c.width; x++, i += 4) { const q = groundCol(gt(x, y), x, y, gt); im.data[i] = q[0]; im.data[i + 1] = q[1]; im.data[i + 2] = q[2]; im.data[i + 3] = 255; } k.putImageData(im, 0, 0); m.ground = mkCanvas(c.width, c.height); m.ground.getContext('2d').drawImage(c, 0, 0); m.props = []; m.houses = [];
+  if (open) for (let y = 0; y < 9; y++) { P(19, y); P(20, y); } m.path = path; // the road comes in beside the hall
+  const c = m.c = open ? mkCanvas(m.w * S + 32, m.h * S + 48) : mkCanvas(m.w * S, m.h * S), k = c.getContext('2d'), im = open ? null : k.createImageData(c.width, c.height), gt = (x, y) => { const j = ((y & 63) * JN + (x & 63)) * 2, a = clamp((x + jt[j] * .5) >> 4, 0, m.w - 1), b = clamp((y + jt[j + 1] * .5) >> 4, 0, m.h - 1); return path[b * m.w + a] ? 8 : gk; };
+  if (open) k.translate(16, 32); else { for (let y = 0, i = 0; y < c.height; y++) for (let x = 0; x < c.width; x++, i += 4) { const q = groundCol(gt(x, y), x, y, gt); im.data[i] = q[0]; im.data[i + 1] = q[1]; im.data[i + 2] = q[2]; im.data[i + 3] = 255; } k.putImageData(im, 0, 0); m.ground = mkCanvas(c.width, c.height); m.ground.getContext('2d').drawImage(c, 0, 0); } m.props = []; m.houses = [];
   const put = [], wall = { vale: R(40, .35, .76), mire: R(34, .25, .5), dune: R(36, .5, .76), frost: R(214, .15, .62), ash: R(345, .1, .46) }[reg], slots = [[4, 5, 'shop', 'sword'], [22, 5, 'inn', 'magic'], [4, 13, 'items', 'pot'], [22, 13, 'home', null], [4, 20, 'home', null], [22, 20, 'home', null]], hall = [13, 3];
   const house = (x, y, k2, sg, ri, n) => { m.houses.push({ x, y, roof: ROOFS[reg][ri], wall, sg }); put.push([y + 4, () => { k.fillStyle = 'rgba(16,12,40,.3)'; k.fillRect(x * S + 2, (y + 4) * S - 1, 64, 5); k.drawImage(HOUSE(ROOFS[reg][ri], wall, true, sg), x * S - 2, y * S - 2); }]); for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) m.g[(y + j) * m.w + x + i] = 1; m.g[(y + 3) * m.w + x + 1] = m.g[(y + 3) * m.w + x + 2] = 0; m.objs.push({ k: 'door', x: x + 1, y: y + 3, w: 2, to: k2, n }); };
   slots.forEach(([x, y, k2, sg], i) => house(x, y, k2, sg, k2 === 'home' ? rg.i(3) : 0, i)); house(hall[0], hall[1], 'hall', 'quest', 1, 6);
   const solid = (n, x, y, dx = 8) => { m.props.push([n, x + .5, y + .75]); m.g[y * m.w + x] = 1; put.push([y + 1, () => drawP(n, x * S + dx, y * S + 16, k)]); }; m.objs.push({ k: 'board', x: 18, y: 8, solid: 1 }); solid('board', 18, 8); solid('well', 15, 13); solid('barrel', 9, 8); solid('barrel', 27, 8);
-  for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) { const e = x < 2 || x > m.w - 3 || y < 2, b = y > m.h - 2 && (x < 13 || x > 16); if ((e || b) && !path[y * m.w + x]) { solid({ vale: 'oak', mire: 'dead', dune: 'palm', frost: 'pine', ash: 'dead' }[reg] + rg.i(3), x, y); } else if (!m.g[y * m.w + x] && !path[y * m.w + x] && rg() > .93) { if (reg === 'vale' || reg === 'dune') m.props.push(['flower', x + .5, y + .8]), put.push([y, () => drawP('flower', x * S + 8, y * S + 14, k)]); } }
+  for (let y = 0; y < m.h; y++) for (let x = 0; x < m.w; x++) { const e = x < 2 || x > m.w - 3 || y < 2, b = y > m.h - 2 && (x < 13 || x > 16); if ((e || b) && !path[y * m.w + x]) { const v = rg.i(3); if (!open || hash(x, y, 92) < .24) solid({ vale: 'oak', mire: 'dead', dune: 'palm', frost: 'pine', ash: 'dead' }[reg] + v, x, y); } else if (!m.g[y * m.w + x] && !path[y * m.w + x] && rg() > .93) { if (reg === 'vale' || reg === 'dune') m.props.push(['flower', x + .5, y + .8]), put.push([y, () => drawP('flower', x * S + 8, y * S + 14, k)]); } }
   put.sort((a, b) => a[0] - b[0]).forEach(p => p[1]()); const ls = [...LINES[reg]]; for (const [x, y] of [[10, 10], [19, 12], [12, 17], [24, 18], [8, 18]]) m.objs.push({ k: 'npc', x, y, px: x * S, py: y * S, solid: 1, sp: rg.i(6), dir: 'down', line: ls.splice(rg.i(ls.length), 1)[0] || LINES[reg][0], tm: rg() * 2000, hx: x, hy: y, rumor: x === 19 });
   const spots = [[17, 15], [12, 14], [18, 17], [11, 12], [20, 9], [10, 16]], place = o => { const i = spots.findIndex(([x, y]) => !m.g[y * m.w + x] && !m.objs.some(q => q.x === x && q.y === y)), [x, y] = spots.splice(i, 1)[0]; m.objs.push({ k: 'npc', x, y, px: x * S, py: y * S, solid: 1, dir: 'down', tm: Infinity, hx: x, hy: y, ...o }); };
   for (const f in FACT) if (FACT[f].town === t.id) place({ fac: f, sp: FACT[f].sp }); for (const id in MATES) if (MATES[id].town === t.id && G && !roster().some(c => kid(c) === id)) place({ mate: id, sp: 0 }); for (const j in TRIAL) if (TRIAL[j].town === t.id && TRIAL[j].room == null) place({ job: j, sp: 0 });
