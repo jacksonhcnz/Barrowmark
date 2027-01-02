@@ -94,10 +94,9 @@ function tower2d(k, x, y, q, h_, cap, roof = SCHOOLROOF) { // x the middle, y th
 }
 const COURT = [['Welcome to the Lantern School. Please do not feed the lake.', 12, 17, 4], ['They say you can see the Hollow Throne from the top tower. They say that it can see you, too.', 19, 15, 12], ['I am meant to be lighting the big lantern. It keeps lighting itself. I think that it likes me.', 13, 12, 3], ['Left is wands, right is beds. First years sleep above the kitchen, because of the explosions.', 19, 20, 21], ['I walked all the way from Hearthwick to learn one spell. I have forgotten which one.', 15, 23, 13]];
 function buildIsle(t) {
-  const m = newMap(31, 30, 1), S = TS, W_ = m.w, H_ = m.h, land = (x, y) => Math.abs((x - 15) / 14.2) ** 3.4 + Math.abs((y - 11.5) / 12.6) ** 3.4 < 1, bridge = (x, y) => x > 13 && x < 17 && y > 22; m.t = t; m.sx = 15; m.sy = 27; m.isle = 1; const open = OPENTOWN[t.id]; m.open = 1; m.ox = t.wx - open[0]; m.oy = t.wy - open[1]; m.props = []; m.houses = [];
-  const path = (x, y) => x > 9 && x < 21 && y > 8 && y < 21 || (y === 13 || y === 14 || y === 19 || y === 20) && x > 3 && x < 27 || x > 13 && x < 17 && y > 7 && y < 24 && !bridge(x, y); for (let y = 0; y < H_; y++) for (let x = 0; x < W_; x++) if (bridge(x, y) || land(x + .5, y + .5) && y > 2) m.g[y * W_ + x] = 0;
-  // the lake: a ragged ring of water round the island, with one long bridge south to the shore. -1 is ordinary land
-  m.tile = (x, y) => { const d = Math.hypot((x - 15) / 27, (y - 12) / 25) + (fbm(x / 9 + 40, y / 9 + 40, 97, 3) - .5) * .24; if (x > 13 && x < 17 && y > 22 && (d < 1.05 || y < 32)) return T.BRIDGE; if (land(x + .5, y + .5)) return path(x, y) ? T.STONE : T.GRASS; return d < 1 ? (d < .97 ? T.WATER : T.SAND) : -1; };
+  const m = newMap(31, 30, 0), S = TS, W_ = m.w, H_ = m.h; m.t = t; m.sx = 15; m.sy = 27; m.isle = 1; const open = OPENTOWN[t.id]; m.open = 1; m.ox = t.wx - open[0]; m.oy = t.wy - open[1]; m.props = []; m.houses = [];
+  const path = (x, y) => x > 9 && x < 21 && y > 8 && y < 21 || (y === 13 || y === 14 || y === 19 || y === 20) && x > 3 && x < 27 || x > 13 && x < 17 && y > 7 && y < 23;
+  m.tile = (x, y) => x < 0 || y < 0 || x >= W_ || y >= H_ ? -1 : path(x, y) ? T.STONE : x > 13 && x < 17 && y > 22 ? T.ROAD : T.GRASS; // paving and lawn; -1 is the island as it is
   const c = m.c = mkCanvas(W_ * S + 32, H_ * S + 48), k = c.getContext('2d'); k.translate(16, 32); k.strokeStyle = css([232, 200, 110]); for (const [r, n] of [[50, 3], [43, 1]]) { k.lineWidth = n; k.beginPath(); k.ellipse(248, 232, r, r, 0, 0, 7); k.stroke(); }
   const put = [], wall = R(225, .08, .74);
   // the great hall

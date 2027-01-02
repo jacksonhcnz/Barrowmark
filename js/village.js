@@ -4,7 +4,7 @@
 // Crossing the edge only swaps one for the other (hop), and both are drawn as one place, so nothing shows.
 // Each town has the spot in its plan where the road on the chart arrives: beside the hall, at the south gate, or along the lower street.
 const OPENTOWN = { hearth: [20, 9], salt: [15, 20], high: [15, 18], fen: [18, 18], sun: [20, 9], frost: [18, 18], cind: [12, 18], lantern: [15, 25] }, VILS = [];
-const OUTER = 16; // the fields, or the school's lake, reach this far beyond the plan
+const OUTER = 16; // the fields reach this far beyond the plan
 const land = () => F.mode === 'world' || !!(F.map && F.map.open), LX = () => F.map && F.map.open ? F.map.ox : 0, LY = () => F.map && F.map.open ? F.map.oy : 0, WX = () => P.x + LX(), WY = () => P.y + LY(); // WX, WY: where the party is in the world, even in a village
 const vilIn = (x, y, pad = 0) => VILS.find(v => x >= v.ox - pad && y >= v.oy - pad && x < v.ox + v.w + pad && y < v.oy + v.h + pad);
 const vilDist = (v, x, y) => Math.hypot(Math.max(v.ox - x, 0, x - v.ox - v.w + 1), Math.max(v.oy - y, 0, y - v.oy - v.h + 1)); // paces from the edge; 0 inside
