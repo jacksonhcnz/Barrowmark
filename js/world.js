@@ -1,46 +1,83 @@
 'use strict';
 // ---------- World: the seamless overworld, towns, and generated caves and ruins ----------
-const N = 200, TS = 16, SEED = 7341;
+// the world is laid out on a small chart (MN squares a side, held in CHART) and every square of it is MZ paces across on foot (w, filled in around the party as it walks)
+const MN = 200, MZ = 24, N = MN * MZ, TS = 16, SEED = 7341;
 const T = { DEEP: 0, WATER: 1, SAND: 2, GRASS: 3, SNOW: 4, DUNE: 5, MIRE: 6, ASH: 7, ROAD: 8, BRIDGE: 9 };
 const w = { t: new Uint8Array(N * N), o: new Uint8Array(N * N), r: new Uint8Array(N * N), poi: [], at: {} }; // o: 0 none 1 tree 2 mountain
 const RK = ['vale', 'mire', 'dune', 'frost', 'ash'], RT = { vale: T.GRASS, mire: T.MIRE, dune: T.DUNE, frost: T.SNOW, ash: T.ASH };
+const CHART = { t: new Uint8Array(MN * MN), o: new Uint8Array(MN * MN), r: new Uint8Array(MN * MN), fix: new Uint8Array(MN * MN) }; // fix: what was changed by hand after the noise. 1 land or water, 2 a mountain removed, 4 region
+const oi = (x, y) => y * MN + x, inO = (x, y) => x >= 0 && y >= 0 && x < MN && y < MN, oSolid = (x, y) => { if (!inO(x, y)) return true; const i = oi(x, y); return CHART.t[i] < 2 || CHART.o[i] === 2; };
 const wi = (x, y) => y * N + x, inW = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
 const wSolid = (x, y) => { if (!inW(x, y)) return true; const i = wi(x, y); return w.t[i] < 2 || w.o[i] === 2; };
 const START = { x: 0, y: 0 };
 // a town on the world map is three tiles wide and two deep, and every one of them leads in
 const poiAt = (x, y) => w.at[wi(x, y)] || w.poi.find(p => p.k === 'town' && Math.abs(p.x - x) < 2 && (p.y === y || p.y - 1 === y));
+const LAND = [[.4, .54, 0], [.6, .44, 0], [.22, .42, 0], [.3, .82, 1], [.18, .72, 1], [.76, .78, 2], [.62, .84, 2], [.42, .14, 3], [.24, .18, 3], [.84, .26, 4], [.86, .42, 4]], WOODS = [.575, .56, .69, .59, .64];
+// the shape of the land at a point on the chart: region, ground and mountain. d is a little fine noise, for ragged edges up close
+function lay(x, y, d) {
+  const u = x / MN, v = y / MN, jx = (fbm(x / 22, y / 22, 40, 3) - .5) * .2 + d * .02, jy = (fbm(x / 22, y / 22, 50, 3) - .5) * .2; let b = 9, r = 0;
+  for (const [sx, sy, k] of LAND) { const q = Math.hypot(u + jx - sx, v + jy - sy); if (q < b) { b = q; r = k; } }
+  const e = Math.max(Math.abs(u - .5), Math.abs(v - .5)) * 2, rad = Math.max(e, Math.hypot(u - .5, v - .5) * 1.85), el = fbm(x / 26, y / 26, 60, 5) * .85 + .5 - rad ** 3 * .95 + d * .03, lake = fbm(x / 13, y / 13, 90, 3) + d * .03;
+  let t = RT[RK[r]]; if (el < .42) t = T.DEEP; else if (el < .5) t = T.WATER; else if (el < .535 && r !== 3) t = T.SAND; else if (lake < .27 && r !== 2) t = T.WATER; if (e > .97) t = T.DEEP;
+  return { r, t, m: t > 1 && t !== T.SAND && el > .57 && 1 - Math.abs(fbm(x / 24, y / 24, 120, 4) - .5) * 2 + d * .05 > .925 - (r === 3 || r === 4 ? .02 : 0) };
+}
 function genWorld() {
-  const seeds = [[.4, .54, 0], [.6, .44, 0], [.22, .42, 0], [.3, .82, 1], [.18, .72, 1], [.76, .78, 2], [.62, .84, 2], [.42, .14, 3], [.24, .18, 3], [.84, .26, 4], [.86, .42, 4]], rg = mkRng(SEED);
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const i = wi(x, y), u = x / N, v = y / N, jx = (fbm(x / 22, y / 22, 40, 3) - .5) * .2, jy = (fbm(x / 22, y / 22, 50, 3) - .5) * .2; let b = 9, r = 0;
-    for (const [sx, sy, k] of seeds) { const d = Math.hypot(u + jx - sx, v + jy - sy); if (d < b) { b = d; r = k; } } w.r[i] = r;
-    const e = Math.max(Math.abs(u - .5), Math.abs(v - .5)) * 2, rad = Math.max(e, Math.hypot(u - .5, v - .5) * 1.85), el = fbm(x / 26, y / 26, 60, 5) * .85 + .5 - rad ** 3 * .95; const lake = fbm(x / 13, y / 13, 90, 3);
-    let t = RT[RK[r]]; if (el < .42) t = T.DEEP; else if (el < .5) t = T.WATER; else if (el < .535 && r !== 3) t = T.SAND; else if (lake < .27 && r !== 2) t = T.WATER; w.t[i] = t; if (e > .97) w.t[i] = T.DEEP;
-    if (w.t[i] > 1 && t !== T.SAND) { const m = 1 - Math.abs(fbm(x / 24, y / 24, 120, 4) - .5) * 2, f = fbm(x / 9, y / 9, 150, 3); if (m > .925 - (r === 3 || r === 4 ? .02 : 0) && el > .57) w.o[i] = 2; else if (f > [.575, .56, .69, .59, .64][r] && hash(x, y, 5) < .82) w.o[i] = 1; }
+  const rg = mkRng(SEED);
+  for (let y = 0; y < MN; y++) for (let x = 0; x < MN; x++) {
+    const i = oi(x, y), q = lay(x, y, 0); CHART.r[i] = q.r; CHART.t[i] = q.t; if (q.t > 1 && q.t !== T.SAND) { const f = fbm(x / 9, y / 9, 150, 3); CHART.o[i] = q.m ? 2 : f > WOODS[q.r] && hash(x, y, 5) < .82 ? 1 : 0; }
   }
-  const clear = (x, y, q, ter) => { for (let j = -q; j <= q; j++) for (let i = -q; i <= q; i++) if (inW(x + i, y + j) && Math.hypot(i, j) <= q + .3) { const k = wi(x + i, y + j); w.o[k] = 0; if (w.t[k] < 2) w.t[k] = ter; } };
-  for (const t of TOWNS) { if (t.isle) continue; t.wx = Math.round(t.x * N); t.wy = Math.round(t.y * N); for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) w.r[wi(t.wx + i, t.wy + j)] = RK.indexOf(t.r); clear(t.wx, t.wy, 4, RT[t.r]); w.poi.push({ k: 'town', id: t.id, n: t.n, x: t.wx, y: t.wy, r: t.r, art: t.art }); }
+  const clear = (x, y, q, ter) => { for (let j = -q; j <= q; j++) for (let i = -q; i <= q; i++) if (inO(x + i, y + j) && Math.hypot(i, j) <= q + .3) { const k = oi(x + i, y + j); if (CHART.o[k] === 2) CHART.fix[k] |= 2; CHART.o[k] = 0; if (CHART.t[k] < 2) { CHART.t[k] = ter; CHART.fix[k] |= 1; } } };
+  for (const t of TOWNS) { if (t.isle) continue; t.wx = Math.round(t.x * MN); t.wy = Math.round(t.y * MN); for (let j = -4; j <= 4; j++) for (let i = -4; i <= 4; i++) { CHART.r[oi(t.wx + i, t.wy + j)] = RK.indexOf(t.r); CHART.fix[oi(t.wx + i, t.wy + j)] |= 4; } clear(t.wx, t.wy, 4, RT[t.r]); w.poi.push({ k: 'town', id: t.id, n: t.n, x: t.wx, y: t.wy, r: t.r, art: t.art }); }
   // roads: cheapest path between towns; they bridge water and cut passes
   const road = (a, b) => {
-    const cost = new Float32Array(N * N).fill(1e9), prev = new Int32Array(N * N).fill(-1), B = []; const pu = (i, c) => { (B[c | 0] = B[c | 0] || []).push(i); }; const s = wi(a.wx, a.wy), e = wi(b.wx, b.wy); cost[s] = 0; pu(s, 0);
-    for (let c = 0; c < B.length; c++) { const q = B[c]; if (!q) continue; for (let n = 0; n < q.length; n++) { const i = q[n]; if ((cost[i] | 0) !== c) continue; if (i === e) { c = 1e9; break; } const x = i % N, y = i / N | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (!inW(X, Y)) continue; const k = wi(X, Y), tt = w.t[k], m = cost[i] + (tt >= 8 ? 1 : tt < 2 ? (tt ? 9 : 16) : w.o[k] === 2 ? 13 : 2.2 + noise(X / 5, Y / 5, 77) * 5); if (m < cost[k]) { cost[k] = m; prev[k] = i; pu(k, m); } } } }
-    for (let i = e; i >= 0; i = prev[i]) { w.t[i] = w.t[i] < 2 || w.t[i] === T.BRIDGE ? T.BRIDGE : T.ROAD; w.o[i] = 0; }
+    const cost = new Float32Array(MN * MN).fill(1e9), prev = new Int32Array(MN * MN).fill(-1), B = []; const pu = (i, c) => { (B[c | 0] = B[c | 0] || []).push(i); }; const s = oi(a.wx, a.wy), e = oi(b.wx, b.wy); cost[s] = 0; pu(s, 0);
+    for (let c = 0; c < B.length; c++) { const q = B[c]; if (!q) continue; for (let n = 0; n < q.length; n++) { const i = q[n]; if ((cost[i] | 0) !== c) continue; if (i === e) { c = 1e9; break; } const x = i % MN, y = i / MN | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + dx, Y = y + dy; if (!inO(X, Y)) continue; const k = oi(X, Y), tt = CHART.t[k], m = cost[i] + (tt >= 8 ? 1 : tt < 2 ? (tt ? 9 : 16) : CHART.o[k] === 2 ? 13 : 2.2 + noise(X / 5, Y / 5, 77) * 5); if (m < cost[k]) { cost[k] = m; prev[k] = i; pu(k, m); } } } }
+    for (let i = e; i >= 0; i = prev[i]) { if (prev[i] >= 0) lane(i, prev[i]); CHART.t[i] = CHART.t[i] < 2 || CHART.t[i] === T.BRIDGE ? T.BRIDGE : T.ROAD; CHART.o[i] = 0; }
   };
   const tw_ = id => TOWNS.find(t => t.id === id); for (const [a, b] of [['hearth', 'salt'], ['hearth', 'high'], ['hearth', 'fen'], ['high', 'sun'], ['high', 'frost'], ['high', 'cind'], ['fen', 'sun']]) road(tw_(a), tw_(b));
   // reachability from the first town
-  const reach = new Int32Array(N * N).fill(-1), q = [wi(TOWNS[0].wx, TOWNS[0].wy)]; reach[q[0]] = 0; for (let h = 0; h < q.length; h++) { const i = q[h], x = i % N, y = i / N | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!wSolid(x + dx, y + dy)) { const k = wi(x + dx, y + dy); if (reach[k] < 0) { reach[k] = reach[i] + 1; q.push(k); } } }
+  const reach = new Int32Array(MN * MN).fill(-1), q = [oi(TOWNS[0].wx, TOWNS[0].wy)]; reach[q[0]] = 0; for (let h = 0; h < q.length; h++) { const i = q[h], x = i % MN, y = i / MN | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (!oSolid(x + dx, y + dy)) { const k = oi(x + dx, y + dy); if (reach[k] < 0) { reach[k] = reach[i] + 1; q.push(k); } } }
   const far = (x, y, d) => w.poi.every(p => Math.hypot(p.x - x, p.y - y) >= d);
   for (const d of DUN) {
     const t = tw_(d.near); let best = null, bs = -1e9;
-    for (let n = 0; n < 5000; n++) { const a = rg() * 6.283, z = lerp(d.dist[0], d.dist[1] + (n > 2500 ? 12 : 0), rg()), x = Math.round(t.wx + Math.cos(a) * z), y = Math.round(t.wy + Math.sin(a) * z); if (x < 3 || y < 3 || x > N - 4 || y > N - 4) continue; const i = wi(x, y); if (reach[i] < 0 || w.t[i] >= 8 || w.t[i] === T.SAND || wSolid(x, y + 1) || !far(x, y, 6)) continue; if (d.r !== 'hollow' && RK[w.r[i]] !== d.r) continue; let sc = rg() * 2; if (d.k === 'c' && w.o[wi(x, y - 1)] === 2) sc += 3; if (d.k === 'r' && !w.o[i]) sc += 1; if (reach[i] > z * 3 + 20) sc -= 3; if (sc > bs) { bs = sc; best = [x, y]; } }
-    if (!best) { console.warn('no place for', d.id); continue; } [d.wx, d.wy] = best; w.o[wi(d.wx, d.wy)] = 0; w.o[wi(d.wx, d.wy + 1)] = 0; if (d.k === 'r') for (const [i, j] of [[1, 0], [-1, 0], [1, 1], [-1, 1]]) if (w.o[wi(d.wx + i, d.wy + j)] === 1) w.o[wi(d.wx + i, d.wy + j)] = 0;
+    for (let n = 0; n < 5000; n++) { const a = rg() * 6.283, z = lerp(d.dist[0], d.dist[1] + (n > 2500 ? 12 : 0), rg()), x = Math.round(t.wx + Math.cos(a) * z), y = Math.round(t.wy + Math.sin(a) * z); if (x < 3 || y < 3 || x > MN - 4 || y > MN - 4) continue; const i = oi(x, y); if (reach[i] < 0 || CHART.t[i] >= 8 || CHART.t[i] === T.SAND || oSolid(x, y + 1) || !far(x, y, 6)) continue; if (d.r !== 'hollow' && RK[CHART.r[i]] !== d.r) continue; let sc = rg() * 2; if (d.k === 'c' && CHART.o[oi(x, y - 1)] === 2) sc += 3; if (d.k === 'r' && !CHART.o[i]) sc += 1; if (reach[i] > z * 3 + 20) sc -= 3; if (sc > bs) { bs = sc; best = [x, y]; } }
+    if (!best) { console.warn('no place for', d.id); continue; } [d.wx, d.wy] = best; CHART.o[oi(d.wx, d.wy)] = 0; CHART.o[oi(d.wx, d.wy + 1)] = 0; if (d.k === 'r') for (const [i, j] of [[1, 0], [-1, 0], [1, 1], [-1, 1]]) if (CHART.o[oi(d.wx + i, d.wy + j)] === 1) CHART.o[oi(d.wx + i, d.wy + j)] = 0;
     w.poi.push({ k: 'dun', id: d.id, n: d.n, x: d.wx, y: d.wy, r: d.r, art: d.final ? 'throne' : (d.k === 'c' ? 'c_' : 'r_') + d.r });
   }
   const SN = ['The Shepherd', 'The Lantern', 'The Twins', 'The Drowned Oar', 'The Sleeping Hare', 'The Broken Wheel', 'The Weaver', 'The Long Winter', 'The Coal']; let sn = 0;
-  for (let n = 0; n < 9000 && sn < SN.length; n++) { const x = 6 + rg.i(N - 12), y = 6 + rg.i(N - 12), i = wi(x, y); if (reach[i] < 0 || w.t[i] >= 8 || !far(x, y, 14) || reach[i + N] < 0 || w.o[i + N]) continue; w.o[i] = 0; w.poi.push({ k: 'stone', id: 'stone' + sn, n: SN[sn] + ' Stone', x, y, r: RK[w.r[i]], art: 'stone' }); sn++; }
-  for (const p of w.poi) w.at[wi(p.x, p.y)] = p; placeTreasure(reach); placeIsle(road); START.x = TOWNS[0].wx; START.y = TOWNS[0].wy + 1;
+  for (let n = 0; n < 9000 && sn < SN.length; n++) { const x = 6 + rg.i(MN - 12), y = 6 + rg.i(MN - 12), i = oi(x, y); if (reach[i] < 0 || CHART.t[i] >= 8 || !far(x, y, 14) || reach[i + MN] < 0 || CHART.o[i + MN]) continue; CHART.o[i] = 0; w.poi.push({ k: 'stone', id: 'stone' + sn, n: SN[sn] + ' Stone', x, y, r: RK[CHART.r[i]], art: 'stone' }); sn++; }
+  placeTreasure(reach); placeIsle(road);
+  // from chart squares to paces; off the middle of the square, so that nothing stands in rows
+  const pace = (v, i, a) => v * MZ + Math.round((hash(i, v, a) - .5) * 12); w.poi.forEach((p, i) => { const own = p.k === 'town' ? townOf(p.id) : p.k === 'dun' ? dun(p.id) : null, town = p.k === 'town'; p.x = town ? p.x * MZ : pace(p.x, i, 31); p.y = town ? p.y * MZ : pace(p.y, i, 32); if (own) { own.mx = own.wx; own.wx = p.x; own.wy = p.y; } w.at[wi(p.x, p.y)] = p; spot(p.x, p.y, town ? 8 : 3); });
+  Object.values(TREASURE).forEach((t, i) => { t.wx = pace(t.wx, i, 33); t.wy = pace(t.wy, i, 34); spot(t.wx, t.wy, 2); }); smoothLanes(); START.x = TOWNS[0].wx; START.y = TOWNS[0].wy + 1;
 }
-const zoneLv = (x, y) => { const r = RK[w.r[wi(clamp(x, 0, N - 1), clamp(y, 0, N - 1))]]; if (r === 'vale') { const h = TOWNS[0]; return 1 + Math.min(6, Math.floor(Math.hypot(x - h.wx, y - h.wy) / 9)); } const t = TOWNS.find(t => t.r === r); return REG[r].lv + Math.min(3, Math.floor(Math.hypot(x - t.wx, y - t.wy) / 14)); };
+// ---- the ground on foot: the same land as the chart, filled in a block at a time around the party ----
+const lanes = new Map(), lanesAt = new Map(), spotsAt = new Map(), filled = new Uint8Array(MN * MN), blockOf = v => Math.floor(v / MZ);
+const push_ = (M, k, v) => { const l = M.get(k); l ? l.push(v) : M.set(k, [v]); };
+function lane(a, b) { const k = a < b ? a + ',' + b : b + ',' + a; lanes.set(k, a < b ? [a, b] : [b, a]); } // a stretch of road between two chart squares
+function spot(x, y, r) { for (let j = blockOf(y - r); j <= blockOf(y + r); j++) for (let i = blockOf(x - r); i <= blockOf(x + r); i++) push_(spotsAt, oi(i, j), [x, y, r]); } // kept clear
+const laneAt = new Map(); // where the road runs through a chart square, in paces
+function smoothLanes() {
+  const near = new Map(); for (const [a, b] of lanes.values()) { push_(near, a, b); push_(near, b, a); }
+  for (const [a, l] of near) { const t = TOWNS.find(t => oi(blockOf(t.wx), blockOf(t.wy)) === a); let x = a % MN * 2, y = (a / MN | 0) * 2, n = 2; if (!t) for (const b of l) { x += b % MN; y += b / MN | 0; n++; } laneAt.set(a, { x: x / n * MZ, y: y / n * MZ, n: l.length }); }
+  for (const [a, b] of lanes.values()) { const p = laneAt.get(a), q = laneAt.get(b); for (let j = blockOf(Math.min(p.y, q.y) - 7); j <= blockOf(Math.max(p.y, q.y) + 7); j++) for (let i = blockOf(Math.min(p.x, q.x) - 7); i <= blockOf(Math.max(p.x, q.x) + 7); i++) push_(lanesAt, oi(i, j), [p.x, p.y, q.x, q.y]); }
+}
+const toLane = (l, x, y) => { let b = 99; for (const [a, c, d, e] of l) { const X = d - a, Y = e - c, t = clamp(((x - a) * X + (y - c) * Y) / (X * X + Y * Y || 1), 0, 1), q = Math.hypot(x - a - X * t, y - c - Y * t); if (q < b) b = q; } return b; };
+function fill(bx, by) {
+  if (!inO(bx, by) || filled[oi(bx, by)]) return; filled[oi(bx, by)] = 1; const L = lanesAt.get(oi(bx, by)), S = spotsAt.get(oi(bx, by)) || [];
+  for (let y = by * MZ; y < by * MZ + MZ; y++) for (let x = bx * MZ; x < bx * MZ + MZ; x++) {
+    const i = wi(x, y), d = fbm(x / 18, y / 18, 500, 3) - .5, q = lay(x / MZ, y / MZ, d), c = clamp(Math.round((x + d * 16) / MZ), 0, MN - 1) + clamp(Math.round((y + d * 16) / MZ), 0, MN - 1) * MN, fx = CHART.fix[c]; let t = q.t, r = q.r, o = 0;
+    if (fx & 4) { if (t === RT[RK[r]]) t = RT[RK[CHART.r[c]]]; r = CHART.r[c]; } if (fx & 1) { t = CHART.t[c] > 7 ? RT[RK[r]] : CHART.t[c]; r = CHART.r[c]; }
+    if (t > 1 && t !== T.SAND) { if (q.m && !(fx & 3) && Math.abs(fbm(x / 34, y / 34, 520, 3) - .5) > .028) o = 2; else { const big = fbm(x / MZ / 9, y / MZ / 9, 150, 3) - WOODS[r], g_ = fbm(x / 11, y / 11, 540, 3); if (hash(x, y, 5) < (big > 0 ? g_ > .44 ? .66 : .05 : g_ > (r === 2 ? .7 : .62) ? .4 : .012)) o = 1; } }
+    if (L) { const z = toLane(L, x + (noise(x / 11, y / 11, 560) - .5) * 7, y + (noise(x / 11, y / 11, 570) - .5) * 7); if (z < 1.7) { t = t < 2 ? T.BRIDGE : T.ROAD; o = 0; } else if (z < 4 && o && (o === 2 || hash(x, y, 6) < .7)) o = 0; }
+    for (const [a, b, e] of S) if (Math.hypot(x - a, y - b) <= e + .3) { if (o) o = 0; if (t < 2) t = RT[RK[r]]; }
+    w.t[i] = t; w.o[i] = o; w.r[i] = r;
+  }
+}
+// everything in sight at once; then one block at a time further out, so that walking never has to wait
+function landAround(x, y, far = 0) { const R_ = far ? 62 : 36; let n = 0; for (let j = blockOf(y - R_); j <= blockOf(y + R_); j++) for (let i = blockOf(x - R_); i <= blockOf(x + R_); i++) if (inO(i, j) && !filled[oi(i, j)]) { fill(i, j); if (far && ++n >= far) return; } }
+const regionAt = (x, y) => RK[CHART.r[oi(clamp(Math.round(x / MZ), 0, MN - 1), clamp(Math.round(y / MZ), 0, MN - 1))]];
+const zoneLv = (x, y) => { const r = RK[w.r[wi(clamp(x, 0, N - 1), clamp(y, 0, N - 1))]]; if (r === 'vale') { const h = TOWNS[0]; return 1 + Math.min(6, Math.floor(Math.hypot(x - h.wx, y - h.wy) / (9 * MZ))); } const t = TOWNS.find(t => t.r === r); return REG[r].lv + Math.min(3, Math.floor(Math.hypot(x - t.wx, y - t.wy) / (14 * MZ))); };
 
 // ---- ground painting: each pixel samples a jittered tile so biomes meet in organic edges ----
 const GP = [R(222, .55, .32), R(206, .55, .48), R(44, .5, .74), R(100, .42, .42), SNOW, R(38, .52, .66), R(76, .28, .34), R(345, .12, .3), R(34, .34, .58), R(30, .45, .42)];
@@ -58,7 +95,7 @@ function groundCol(t, x, y, gt) {
 const treeOf = (x, y) => { const r = w.r[wi(x, y)], v = Math.floor(hash(x, y, 3) * 3); return [hash(x >> 3, y >> 3, 8) > .8 ? 'autumn' : 'oak', 'dead', 'palm', 'pine', 'dead'][r] + v; };
 const CK = 8, chunks = new Map();
 function chunk(cx, cy) {
-  const key = cy * 64 + cx; let c = chunks.get(key); if (c) { chunks.delete(key); chunks.set(key, c); return c; }
+  const key = cy * 4096 + cx; let c = chunks.get(key); if (c) { chunks.delete(key); chunks.set(key, c); return c; }
   const S = CK * TS, x0 = cx * S, y0 = cy * S, m = 5, L = S + m * 2, buf = new Uint8Array(L * L); for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) buf[y * L + x] = groundAt(x0 + x - m, y0 + y - m); const gt = (x, y) => buf[(y - y0 + m) * L + x - x0 + m];
   c = mkCanvas(S, S); const k = c.getContext('2d'), im = k.createImageData(S, S); for (let y = 0, i = 0; y < S; y++) for (let x = 0; x < S; x++, i += 4) { const q = groundCol(buf[(y + m) * L + x + m], x0 + x, y0 + y, gt); im.data[i] = q[0]; im.data[i + 1] = q[1]; im.data[i + 2] = q[2]; im.data[i + 3] = 255; } k.putImageData(im, 0, 0);
   for (let ty = cy * CK - 1; ty < cy * CK + CK + 2; ty++) for (let tx = cx * CK - 2; tx < cx * CK + CK + 2; tx++) {
@@ -69,7 +106,7 @@ function chunk(cx, cy) {
   chunks.set(key, c); if (chunks.size > 60) chunks.delete(chunks.keys().next().value); return c;
 }
 let mapC = null;
-function worldMap() { if (mapC) return mapC; mapC = mkCanvas(N, N); const k = mapC.getContext('2d'), im = k.createImageData(N, N); for (let i = 0; i < N * N; i++) { const x = i % N, y = i / N | 0; let c = GP[w.t[i]][w.t[i] < 2 ? 2 : 2 + (hash(x, y) > .8 ? 1 : 0)]; if (w.o[i] === 1) c = GP[w.t[i]][1]; if (w.o[i] === 2) c = w.o[i - 1] === 2 ? [96, 84, 92] : [170, 156, 150]; im.data.set([...c, 255], i * 4); } k.putImageData(im, 0, 0); return mapC; }
+function worldMap() { if (mapC) return mapC; mapC = mkCanvas(MN, MN); const k = mapC.getContext('2d'), im = k.createImageData(MN, MN); for (let i = 0; i < MN * MN; i++) { const x = i % MN, y = i / MN | 0; let c = GP[CHART.t[i]][CHART.t[i] < 2 ? 2 : 2 + (hash(x, y) > .8 ? 1 : 0)]; if (CHART.o[i] === 1) c = GP[CHART.t[i]][1]; if (CHART.o[i] === 2) c = CHART.o[i - 1] === 2 ? [96, 84, 92] : [170, 156, 150]; im.data.set([...c, 255], i * 4); } k.putImageData(im, 0, 0); return mapC; }
 
 // ---------- Shared map object for towns and dungeons ----------
 function newMap(W_, H_, fill = 1) { return { w: W_, h: H_, g: new Uint8Array(W_ * H_).fill(fill), objs: [], solid(x, y) { return x < 0 || y < 0 || x >= this.w || y >= this.h || this.g[y * this.w + x] === 1; } }; }
@@ -80,7 +117,7 @@ const HOUSE = (rf, wall, door = true, sign) => { const c = mkCanvas(68, 66), k =
 const ROOFS = { vale: [R(8, .55, .44), R(210, .4, .42), R(30, .5, .42)], mire: [R(75, .35, .34), R(95, .3, .3), R(50, .35, .36)], dune: [R(20, .5, .54), R(190, .4, .44), R(38, .5, .6)], frost: [R(205, .3, .88), R(205, .3, .84), R(205, .3, .9)], ash: [R(340, .3, .32), R(12, .5, .34), R(270, .2, .34)] };
 function buildTown(t) {
   if (t.isle) return buildIsle(t);
-  const m = newMap(30, 26, 0), rg = mkRng(SEED + t.wx * 7), reg = t.r, S = TS, gk = RT[reg]; m.t = t; m.sx = 15; m.sy = 23;
+  const m = newMap(30, 26, 0), rg = mkRng(SEED + t.mx * 7), reg = t.r, S = TS, gk = RT[reg]; m.t = t; m.sx = 15; m.sy = 23;
   const path = new Uint8Array(m.w * m.h), P = (x, y) => { if (x >= 0 && y >= 0 && x < m.w && y < m.h) path[y * m.w + x] = 1; };
   for (let y = 7; y < 26; y++) { P(14, y); P(15, y); } for (let x = 3; x < 27; x++) { P(x, 9); P(x, 10); P(x, 17); P(x, 18); } for (let y = 9; y < 18; y++) for (let x = 11; x < 19; x++) P(x, y);
   const c = m.c = mkCanvas(m.w * S, m.h * S), k = c.getContext('2d'), im = k.createImageData(c.width, c.height), gt = (x, y) => { const j = ((y & 63) * JN + (x & 63)) * 2, a = clamp((x + jt[j] * .5) >> 4, 0, m.w - 1), b = clamp((y + jt[j + 1] * .5) >> 4, 0, m.h - 1); return path[b * m.w + a] ? 8 : gk; };

@@ -31,6 +31,10 @@ A new game asks for a name (`nameEntry`) and starts with one person, a Freelance
 
 Companion stories, the play clock and the completion count are in `js/bonds.js`. Each of the three companions has three chapters in `BOND`; `need` lists what unlocks one (minutes together, nights rested, foes beaten, towns visited, books read). `G.play` counts everything except the title screen. `progress` lists what goes into the completion percentage and how much each part weighs.
 
+The world takes about 20 minutes to cross on foot. It is laid out on a small chart (`CHART` in `js/world.js`, 200 squares a side), and each square is `MZ` paces across. `genWorld` makes the chart, the roads and the places; `fill` turns it into ground a block at a time around the party, from the same noise (`lay`). Change `MZ` to make the whole world longer or shorter. Maps are drawn from the chart, and everything else is in paces.
+
+Signposts, camps, buried chests, shrines and cairns are in `js/wilds.js`. They are worked out from the position, so only the ones that have been used are saved (`G.finds`).
+
 Creature sizes are in `SIZE` in `js/art.js`, as a multiple of a person's height. The field and battles both use them through `monScale`, so nothing changes size between the two.
 
 Every building in town can be entered. Rooms are in `js/rooms.js`: `buildRoom` lays out each kind, `FURN` holds the furniture as lists of boxes that both views draw, and `HOMELINES` is what people at home say. Inside a room `F.mode` is still `town` and `F.map.room` is the door you came through.

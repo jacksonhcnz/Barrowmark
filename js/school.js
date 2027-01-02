@@ -84,9 +84,9 @@ function buildSchool(m, put, who) {
 // ---- the school grounds: an island in the lake north-east of Highgarde, with one long bridge ----
 const SCHOOLROOF = R(238, .5, .44), ISLEWALL = R(225, .1, .62);
 function placeIsle(road) {
-  const t = townOf('lantern'); t.wx = Math.round(t.x * N); t.wy = Math.round(t.y * N); let near = null, bd = 1e9; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) if (w.t[wi(x, y)] === T.ROAD) { const d = Math.hypot(x - t.wx, y - t.wy - 6) + (y < t.wy ? 9 : 0); if (d < bd) { bd = d; near = [x, y]; } }
-  for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const k = wi(t.wx + i, t.wy + j), d = Math.hypot(i, j * 1.15); w.r[k] = 0; if (d < 3.1) { w.o[k] = 0; w.t[k] = T.GRASS; } }
-  const p = { k: 'town', id: t.id, n: t.n, x: t.wx, y: t.wy, r: t.r, art: t.art }; w.poi.push(p); w.at[wi(p.x, p.y)] = p; road(t, { wx: near[0], wy: near[1] });
+  const t = townOf('lantern'); t.wx = Math.round(t.x * MN); t.wy = Math.round(t.y * MN); let near = null, bd = 1e9; for (let y = 0; y < MN; y++) for (let x = 0; x < MN; x++) if (CHART.t[oi(x, y)] === T.ROAD) { const d = Math.hypot(x - t.wx, y - t.wy - 6) + (y < t.wy ? 9 : 0); if (d < bd) { bd = d; near = [x, y]; } }
+  for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) { const k = oi(t.wx + i, t.wy + j), d = Math.hypot(i, j * 1.15); CHART.r[k] = 0; CHART.fix[k] |= 4; if (d < 3.1) { CHART.o[k] = 0; CHART.t[k] = T.GRASS; CHART.fix[k] |= 1; } }
+  const p = { k: 'town', id: t.id, n: t.n, x: t.wx, y: t.wy, r: t.r, art: t.art }; w.poi.push(p); road(t, { wx: near[0], wy: near[1] });
 }
 function tower2d(k, x, y, q, h_, cap) { // x the middle, y the foot
   const r = (a, b, w_, z, c) => { k.fillStyle = css(c); k.fillRect(a, b, w_, z); }; r(x - q - 1, y - h_ - 1, q * 2 + 2, h_ + 1, OUTL); for (let j = 0; j < h_; j++) for (let i = 0; i < q * 2; i++) r(x - q + i, y - h_ + j, 1, 1, ISLEWALL[clamp(4 - (i * 4 / (q * 2) | 0) - (j % 6 === 5 || (i + (j / 6 | 0) * 4) % 8 === 7 ? 1 : 0), 0, 4)]);
