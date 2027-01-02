@@ -12,7 +12,7 @@ function findIn(cx, cy) {
   const k = cy * 1000 + cx; if (finds.has(k)) return finds.get(k); const q = hash(cx, cy, 601), x0 = cx * FCELL, y0 = cy * FCELL; if (q > .8) { finds.set(k, null); return null; }
   for (let n = 0; n < 5; n++) {
     const x = x0 + 3 + Math.floor(hash(cx, cy, 610 + n) * (FCELL - 6)), y = y0 + 3 + Math.floor(hash(cx, cy, 620 + n) * (FCELL - 6)), i = inW(x, y) ? wi(x, y) : -1; if (i < 0) continue; if (!filled[oi(blockOf(x), blockOf(y))] || !filled[oi(blockOf(x), blockOf(y + 1))]) return null; // not yet: ask again later
-    if (w.t[i] < 2 || w.t[i] >= 8 || w.o[i] === 2 || wSolid(x, y + 1) || wSolid(x - 1, y) && wSolid(x + 1, y) || vilIn(x, y, 4) || w.poi.some(p => Math.abs(p.x - x) < 12 && Math.abs(p.y - y) < 12)) continue;
+    if (w.t[i] < 2 || w.t[i] >= 8 || w.o[i] === 2 || wSolid(x, y + 1) || wSolid(x - 1, y) && wSolid(x + 1, y) || vilIn(x, y, OUTER) || w.poi.some(p => Math.abs(p.x - x) < 12 && Math.abs(p.y - y) < 12)) continue;
     let r = hash(cx, cy, 630), kind = 'cairn'; for (const a in AREA) { if (r < AREA[a]) { kind = a; break; } r -= AREA[a]; } const f = { k: kind, id: k, x, y }; w.o[i] = 0; finds.set(k, f); return f;
   }
   finds.set(k, null); return null;

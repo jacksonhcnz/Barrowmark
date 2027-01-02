@@ -33,7 +33,7 @@ Companion stories, the play clock and the completion count are in `js/bonds.js`.
 
 The world takes about 20 minutes to cross on foot. It is laid out on a small chart (`CHART` in `js/world.js`, 200 squares a side), and each square is `MZ` paces across. `genWorld` makes the chart, the roads and the places; `fill` turns it into ground a block at a time around the party, from the same noise (`lay`). Change `MZ` to make the whole world longer or shorter. Maps are drawn from the chart, and everything else is in paces.
 
-Hearthwick stands in the world at full size, so you walk in and out of it without a break. `js/village.js` does this, and `OPENTOWN` lists which towns work this way; the others are still entered from a small model on the map.
+Every town stands in the world at full size, so you walk in and out without a break. `js/village.js` does this, and `OPENTOWN` says where the road meets each town's plan. The same file puts fenced fields round the towns, except in the desert and the snow (`FIELDS`, `CROPS`); fences are solid, with a gateway at each end, and crops and trees can be walked through. The Lantern School has a lake instead of fields.
 
 Signposts, camps, buried chests, shrines and cairns are in `js/wilds.js`. They are worked out from the position, so only the ones that have been used are saved (`G.finds`).
 
